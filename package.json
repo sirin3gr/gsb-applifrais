@@ -1,0 +1,13 @@
+{
+  "name": "gsb-applifrais",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:api": "npm --prefix backend run dev",
+    "dev:front": "npm --prefix frontend run dev",
+    "dev": "concurrently -n api,web -c green,magenta \"npm:dev:api\" \"npm:dev:front\""
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

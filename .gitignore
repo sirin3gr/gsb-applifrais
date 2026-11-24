@@ -1,0 +1,8 @@
+# .gitignore — à créer AVANT le premier "git add ." (guide L.6)
+# [GUIDE L.6] les 5 lignes du guide ; [AJOUT] ".env.local" et "*.env" ne servent pas ici,
+# mais ".env" ci-dessous couvre déjà backend/.env et frontend/.env (à n'importe quelle profondeur).
+node_modules/
+.env
+frontend/dist/
+*.log
+.DS_Store
