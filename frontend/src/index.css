@@ -1,0 +1,19 @@
+/* ===========================================================================
+   index.css — le style de l'application
+   [AJOUT] Tout ce fichier est de nous : le guide ne fournit pas de CSS. Rien de
+   métier ici, juste de quoi rendre l'appli lisible (barre, formulaire, tableau,
+   bannière d'erreur). Il est chargé par `import "./index.css"` dans main.jsx.
+   =========================================================================== */
+body { font-family: system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #1b2430; }
+.barre { display: flex; gap: 1rem; align-items: center; padding: .75rem 1.25rem; background: #12355b; color: #fff; }
+.barre a { color: #fff; font-weight: 700; text-decoration: none; }
+.barre span { margin-left: auto; }
+main { max-width: 900px; margin: 1.5rem auto; padding: 0 1rem; }
+.login { max-width: 340px; margin: 4rem auto; display: grid; gap: .75rem; background: #fff; padding: 1.5rem; border-radius: 8px; }
+.login label { display: grid; gap: .25rem; font-size: .9rem; }
+input, button { font: inherit; padding: .5rem; }
+button { cursor: pointer; }
+.erreur, .banniere-erreur { color: #b00020; }
+.banniere-erreur { background: #fde7ea; padding: .5rem .75rem; border-radius: 4px; margin-bottom: 1rem; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #e3e6ea; }
