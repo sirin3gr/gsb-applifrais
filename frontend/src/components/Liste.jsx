@@ -11,6 +11,7 @@
 // (AJOUT) Pagination : le tableau n'affiche que 6 fiches à la fois, avec « Précédent » / « Suivante » en dessous.
 // (AJOUT) Filtre par état et choix du tri (mois ou total) à côté de la recherche par date.
 // (AJOUT) Recherche d'un visiteur par son nom ou son prénom (comptable seulement), combinée aux autres filtres.
+// (AJOUT) Bloc « Campagne de validation » (comptable) : clôture d'un coup les fiches en retard, avec une confirmation.
 // (AJOUT) Bouton « Exporter en CSV » : télécharge un fichier Excel avec les fiches affichées (filtre et tri compris).
 // ===========================================================================
 import { useEffect, useState } from "react";
@@ -40,6 +41,8 @@ export default function Liste() {
   const [recherche, setRecherche] = useState("");   // (AJOUT) ce que Sirine tape : « MM-AAAA » ou « JJ-MM-AAAA »
   const [page, setPage] = useState(1);              // (AJOUT) numéro de la page affichée
   const [etatFiltre, setEtatFiltre] = useState("");  // (AJOUT) « CR », « CL »... ou vide = tous les états
+  const [campagne, setCampagne] = useState(false);   // (AJOUT) vrai quand le comptable doit confirmer la campagne
+  const [message, setMessage] = useState(null);       // (AJOUT) résultat de la campagne (« 3 fiches clôturées »)
   const [nomVisiteur, setNomVisiteur] = useState("");   // (AJOUT) texte tapé dans « Rechercher un visiteur » (comptable)
   const [tri, setTri] = useState("mois-desc");       // (AJOUT) clé de TRIS : par défaut, les mois récents en premier
 
@@ -58,6 +61,19 @@ export default function Liste() {
   async function agir(promesse) {
     try { await promesse(); setErreur(null); charger(); }
     catch (err) { setErreur(err.message.includes("409") ? "Action impossible dans cet état." : err.message); }
+  }
+
+  // (AJOUT) campagne : l'API clôture les fiches en retard et renvoie leur nombre. On recharge ensuite la liste.
+  async function lancerCampagne() {
+    try {
+      const { cloturees } = await FichesAPI.cloturerCampagne();
+      setErreur(null);
+      setMessage(cloturees === 0
+        ? "Aucune fiche en retard : tout est déjà clôturé."
+        : `${cloturees} fiche${cloturees > 1 ? "s" : ""} en retard clôturée${cloturees > 1 ? "s" : ""}.`);
+      charger();
+    } catch (err) { setErreur(err.message); }
+    setCampagne(false);
   }
 
   // (AJOUT) lecture de la recherche. On accepte « - », « / » ou « . » entre les nombres.
@@ -112,12 +128,32 @@ export default function Liste() {
     <div>
       <h1>{role === "comptable" ? "Toutes les fiches" : "Mes fiches"}</h1>
       {erreur && <div className="banniere-erreur">{erreur}</div>}
+      {message && <div className="banniere-ok">{message}</div>}
 
       {role === "comptable" && (
         <div className="compteurs">
           <div className="carte a-valider"><span className="discret">À valider</span><b>{nb("CL")}</b></div>
           <div className="carte"><span className="discret">En paiement</span><b>{nb("MP")}</b></div>
           <div className="carte"><span className="discret">Remboursées</span><b>{nb("RB")}</b></div>
+        </div>
+      )}
+
+      {/* (AJOUT) campagne de validation : demande une confirmation avant d'agir, car les visiteurs ne pourront plus modifier ces fiches */}
+      {role === "comptable" && (
+        <div className="carte campagne">
+          <div>
+            <b>Campagne de validation</b>
+            <p className="discret">Clôture d'office les fiches des mois passés que les visiteurs ont laissées en saisie.</p>
+          </div>
+          {campagne ? (
+            <div className="actions-campagne">
+              <span>Les visiteurs ne pourront plus les modifier. Confirmer ?</span>
+              <button className="secondaire" onClick={() => setCampagne(false)}>Annuler</button>
+              <button onClick={lancerCampagne}>Clôturer les fiches en retard</button>
+            </div>
+          ) : (
+            <button className="secondaire" onClick={() => { setMessage(null); setCampagne(true); }}>Lancer la campagne</button>
+          )}
         </div>
       )}
 

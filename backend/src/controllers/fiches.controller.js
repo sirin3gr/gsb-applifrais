@@ -10,6 +10,7 @@
 // (AJOUT) payer et rembourser : le comptable met la fiche en paiement (VA → MP) puis la rembourse (MP → RB).
 //   Le guide décrit ce cycle (chapitre 4) mais ne donne pas ces deux actions ; l'écran du comptable en a besoin.
 // (AJOUT) lire() remplit aussi le nom de la personne dans l'historique (populate), pour afficher « qui a fait quoi ».
+// (AJOUT) cloturerCampagne : le comptable clôture d'un coup les fiches en retard (mois passés, encore en saisie).
 // (AJOUT) deciderLigne : le comptable valide, refuse (avec motif) ou reporte UNE dépense hors forfait d'une fiche clôturée.
 //   Règle apprise pendant le TP Debug : on fait TOUTES les vérifications avant de modifier quoi que ce soit.
 // CHANGÉ import du modèle : le guide écrit "fiche.model", ton fichier est fiche.js.
@@ -147,6 +148,24 @@ exports.rembourser = asyncHandler(async (req, res) => {
   fiche.historiqueEtats.push({ etat: "RB", par: req.user.id });
   await fiche.save();
   res.json(fiche);
+});
+
+// (AJOUT) POST /fiches/campagne : début de campagne de validation. Le comptable clôture d'office les fiches
+//   que les visiteurs ont laissées en saisie (CR) pour un mois PASSÉ.
+//   Règle apprise pendant le TP Debug : la fiche du mois en cours n'est jamais touchée, son visiteur
+//   est peut-être encore en train de la remplir.
+//   « aaaa-mm » se compare comme du texte : $lt veut dire « plus ancien que ».
+//   On passe par save() fiche par fiche (et non updateMany) pour garder l'historique à jour.
+exports.cloturerCampagne = asyncHandler(async (req, res) => {
+  const maintenant = new Date();
+  const moisCourant = `${maintenant.getFullYear()}-${String(maintenant.getMonth() + 1).padStart(2, "0")}`;
+  const enRetard = await Fiche.find({ etat: "CR", mois: { $lt: moisCourant } });
+  for (const fiche of enRetard) {
+    fiche.etat = "CL";
+    fiche.historiqueEtats.push({ etat: "CL", par: req.user.id });
+    await fiche.save();
+  }
+  res.json({ cloturees: enRetard.length });
 });
 
 // (AJOUT) « 2026-05 » devient « 2026-06 » : le mois suivant, au format de la base.

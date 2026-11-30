@@ -146,6 +146,10 @@ select:focus, input:focus { outline: none; border-color: var(--cerise); box-shad
 button:disabled { opacity: 0.45; cursor: default; }   /* bouton grisé : première ou dernière page */
 button.secondaire:disabled:hover { background: #fff; }
 .filtre .export { margin-left: auto; }   /* (AJOUT) bouton Exporter en CSV : poussé à droite de la ligne de filtres */
+.banniere-ok { background: #e6f4ea; color: #1e6b34; padding: .5rem .75rem; border-radius: 4px; margin-bottom: 1rem; }   /* (AJOUT) message de réussite, vert (l'erreur est en rouge) */
+.campagne { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 16px 18px; }   /* (AJOUT) bloc campagne de validation (comptable) */
+.campagne p { margin: 4px 0 0; }
+.actions-campagne { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .filtre input.recherche-visiteur { width: 240px; }   /* (AJOUT) le champ visiteur est plus court que la recherche par date */
 
 /* (AJOUT) page Statistiques : graphique en barres dessiné en CSS (pas de bibliothèque) */

@@ -10,6 +10,7 @@
 // (AJOUT) PUT /:id/payer et PUT /:id/rembourser : les deux dernières étapes du cycle (VA → MP → RB),
 //   réservées au comptable, utilisées par l'écran du comptable.
 // (AJOUT) PUT /:id/lignes/:ligneId/decision : valider, refuser ou reporter une dépense hors forfait (comptable).
+// (AJOUT) POST /campagne : clôture d'office des fiches en retard (comptable). Placée avant les routes en /:id.
 // Pourquoi déclarer les rôles ICI : on voit d'un coup d'œil qui a le droit de quoi.
 // ===========================================================================
 const router = require("express").Router();
@@ -24,6 +25,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 *
 
 router.use(requireAuth);                                           // (GUIDE) tout exige un compte
 
+router.post("/campagne",     requireRole("comptable"),  ctrl.cloturerCampagne);  // (AJOUT) réservé au comptable
 router.get("/",              ctrl.lister);                                       // (GUIDE)
 router.post("/",             requireRole("visiteur"),   ctrl.creer);             // (GUIDE)
 router.get("/:id",           ctrl.lire);                                         // (GUIDE)
