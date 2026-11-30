@@ -72,7 +72,7 @@ main { flex: 1; min-width: 0; max-width: 1240px; padding: 32px 48px 48px; box-si
 .ligne-forfait input { width: 84px; text-align: right; }
 .ligne-forfait .unite { width: 26px; color: var(--discret); }
 .ligne-frais { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #faf1f2; border-radius: 6px; margin-bottom: 6px; }
-.ligne-frais .montant { margin-left: auto; font-weight: 600; }
+.ligne-frais .montant { margin-left: auto; font-weight: 600; white-space: nowrap; }   /* (AJOUT) le montant et « € » restent sur la même ligne, même avec la pastille Validé / Refusé */
 .form-ligne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 14px 0 12px; }
 /* (CHANGÉ) les champs prenaient leur largeur naturelle et débordaient de la carte : on leur donne 100 % de la colonne et on autorise à rétrécir (min-width: 0) */
 .form-ligne input { width: 100%; min-width: 0; }
@@ -159,4 +159,10 @@ button.secondaire:disabled:hover { background: #fff; }
 .ligne-stat-barre { height: 100%; background: var(--cerise); border-radius: 999px; }
 .ligne-stat b { width: 100px; flex: none; text-align: right; }
 .etats-liste { display: flex; flex-wrap: wrap; gap: 24px; }
+
+/* (AJOUT) décision du comptable sous chaque dépense hors forfait : petits boutons et champ du motif */
+.decision { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px; }
+.decision button { padding: 4px 10px; font-size: 12px; }
+.decision input { flex: 1; min-width: 120px; padding: 5px 8px; font-size: 13px; }
+.motif { margin: -2px 0 8px; }
 

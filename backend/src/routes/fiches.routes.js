@@ -9,6 +9,7 @@
 //   montrer le code : multer lit le fichier envoyé et le met dans req.file.buffer (en mémoire).
 // (AJOUT) PUT /:id/payer et PUT /:id/rembourser : les deux dernières étapes du cycle (VA → MP → RB),
 //   réservées au comptable, utilisées par l'écran du comptable.
+// (AJOUT) PUT /:id/lignes/:ligneId/decision : valider, refuser ou reporter une dépense hors forfait (comptable).
 // Pourquoi déclarer les rôles ICI : on voit d'un coup d'œil qui a le droit de quoi.
 // ===========================================================================
 const router = require("express").Router();
@@ -34,4 +35,5 @@ router.put("/:id/cloturer",  requireRole("visiteur"),   ctrl.cloturer);         
 router.put("/:id/valider",   requireRole("comptable"),  ctrl.valider);           // (GUIDE) ← réservé au comptable
 router.put("/:id/payer",     requireRole("comptable"),  ctrl.payer);             // (AJOUT) VA → MP, réservé au comptable
 router.put("/:id/rembourser", requireRole("comptable"), ctrl.rembourser);        // (AJOUT) MP → RB, réservé au comptable
+router.put("/:id/lignes/:ligneId/decision", requireRole("comptable"), ctrl.deciderLigne);   // (AJOUT) décision sur une dépense, réservé au comptable
 module.exports = router;

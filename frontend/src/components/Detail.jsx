@@ -13,6 +13,7 @@
 // (CHANGÉ) Nouvelle interface : frise des étapes, trois cartes (forfaits, hors forfait, historique), badges, total en grand.
 //   La logique (charger, action, enregistrerForfait, ajouter, voirRecu) ne change pas : seul le JSX et le CSS changent.
 // (AJOUT) Historique des états : le guide le propose comme « 6e écran » (Livrable É).
+// (AJOUT) Décision par dépense : sur une fiche clôturée, le comptable peut valider, refuser (avec un motif) ou reporter chaque frais hors forfait.
 // (AJOUT) Boutons « Mettre en paiement » / « Marquer remboursée » : le cycle CR→CL→VA→MP→RB
 //   du guide a besoin de ces deux dernières étapes (routes payer/rembourser ajoutées à l'API).
 // ===========================================================================
@@ -44,6 +45,7 @@ export default function Detail() {
   const [forfait, setForfait] = useState({ KM: "", REP: "", NUI: "", EF: "" }); // (AJOUT) quantités saisies (texte, car un champ vide = « rien »)
   const [scan, setScan] = useState(false);       // (AJOUT) true = on affiche l'écran 5 (« 📷 Scanner un reçu »)
   const [info, setInfo] = useState(null);        // (CHANGÉ) voir action() ci-dessous
+  const [refus, setRefus] = useState({ id: null, motif: "" });   // (AJOUT) dépense en cours de refus (celle dont on tape le motif)
   const role = getVisiteur()?.role;
 
   // (CHANGÉ) charger() renvoie aussi la fiche et remplit les champs forfait : après chaque action on
@@ -89,6 +91,16 @@ export default function Detail() {
     action(() => FichesAPI.saisirForfait(id, lignesForfait));
   }
 
+  // (AJOUT) décision du comptable sur une dépense : PUT /fiches/:id/lignes/:ligneId/decision
+  function decider(ligneId, decision, motif) {
+    return action(() => FichesAPI.deciderLigne(id, ligneId, decision, motif));
+  }
+  async function confirmerRefus(e) {
+    e.preventDefault();
+    await decider(refus.id, "refuser", refus.motif);
+    setRefus({ id: null, motif: "" });
+  }
+
   // (GUIDE 7.7 / 7.4) « reçu » : on demande à l'API un lien signé (valable 5 min) puis on l'ouvre.
   //   On ouvre l'onglet AVANT l'appel (sinon le navigateur bloque la fenêtre : elle ne vient plus d'un clic direct).
   async function voirRecu(cle) {
@@ -101,6 +113,7 @@ export default function Detail() {
 
   if (!fiche) return <p>Chargement…</p>;         // (GUIDE) protège contre « Cannot read properties of null »
 
+  const peutDecider = fiche.etat === "CL" && role === "comptable";   // (AJOUT) le comptable ne contrôle les dépenses que sur une fiche clôturée
   const modifiable = fiche.etat === "CR" && role === "visiteur";   // (GUIDE) maquette : saisie seulement si Créée et c'est TA fiche
   // (GUIDE 6.s) total estimé des forfaits = somme quantité × tarif, recalculé à chaque frappe (valeur dérivée, pas un état)
   const estimation = CHAMPS_FORFAIT.reduce((s, c) => s + Number(forfait[c.code] || 0) * BAREME[c.code], 0);
@@ -152,12 +165,33 @@ export default function Detail() {
           <h2>Frais hors forfait</h2>
           {fiche.lignesHorsForfait.length === 0 && <p className="discret">Aucun frais hors forfait.</p>}
           {fiche.lignesHorsForfait.map((l) => (
-            // (CHANGÉ) la maquette du guide écrit « 03/06 - Péage A7 - 12,30 € » ; on met la date et le libellé côte à côte et le montant à droite
-            <div key={l._id} className="ligne-frais">
-              <span className="discret">{jourMois(l.date)}</span><span>{l.libelle}</span>
-              {/* (GUIDE 7.7) lien « reçu » seulement si la ligne a un justificatif (une clé S3) */}
-              {l.justificatif && <button type="button" className="lien" onClick={() => voirRecu(l.justificatif)}>voir le reçu</button>}
-              <span className="montant">{euro(l.montant)}</span>
+            <div key={l._id}>
+              {/* (CHANGÉ) la maquette du guide écrit « 03/06 - Péage A7 - 12,30 € » ; on met la date et le libellé côte à côte et le montant à droite */}
+              <div className="ligne-frais">
+                <span className="discret">{jourMois(l.date)}</span><span>{l.libelle}</span>
+                {/* (GUIDE 7.7) lien « reçu » seulement si la ligne a un justificatif (une clé S3) */}
+                {l.justificatif && <button type="button" className="lien" onClick={() => voirRecu(l.justificatif)}>voir le reçu</button>}
+                {/* (AJOUT) la décision du comptable, visible aussi par le visiteur */}
+                {l.statut === "VALIDEE" && <span className="puce ok">Validé</span>}
+                {l.statut === "REFUSEE" && <span className="puce alerte">Refusé</span>}
+                <span className="montant" style={l.statut === "REFUSEE" ? { textDecoration: "line-through" } : undefined}>{euro(l.montant)}</span>
+              </div>
+              {l.statut === "REFUSEE" && l.motifRefus && <p className="discret motif">Motif : {l.motifRefus}</p>}
+              {/* (AJOUT) boutons du comptable : valider, refuser (demande un motif), reporter au mois suivant */}
+              {peutDecider && (
+                <div className="decision">
+                  {l.statut !== "VALIDEE" && <button className="secondaire" onClick={() => decider(l._id, "valider")}>Valider</button>}
+                  <button className="secondaire" onClick={() => setRefus({ id: l._id, motif: "" })}>Refuser</button>
+                  {l.statut !== "REFUSEE" && <button className="secondaire" onClick={() => decider(l._id, "reporter")}>Reporter</button>}
+                </div>
+              )}
+              {peutDecider && refus.id === l._id && (
+                <form className="decision" onSubmit={confirmerRefus}>
+                  <input placeholder="Motif du refus" maxLength={200} required value={refus.motif} onChange={(e) => setRefus({ ...refus, motif: e.target.value })} />
+                  <button>Confirmer</button>
+                  <button type="button" className="lien" onClick={() => setRefus({ id: null, motif: "" })}>Annuler</button>
+                </form>
+              )}
             </div>
           ))}
 

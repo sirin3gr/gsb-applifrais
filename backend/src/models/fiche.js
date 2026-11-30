@@ -27,6 +27,10 @@ const ligneHorsForfaitSchema = new mongoose.Schema({
   libelle:      { type: String, required: true, maxlength: 100 },
   montant:      { type: Number, required: true, min: 0 },
   justificatif: { type: String }, // clé du reçu dans S3 (chapitre 7)
+  // (AJOUT) décision du comptable sur CETTE dépense : en attente (par défaut), validée ou refusée.
+  //   Les anciennes lignes, créées sans ce champ, sont lues comme « en attente ».
+  statut:       { type: String, enum: ["EN_ATTENTE", "VALIDEE", "REFUSEE"], default: "EN_ATTENTE" },
+  motifRefus:   { type: String, maxlength: 200 }, // (AJOUT) obligatoire quand le comptable refuse
 });
 
 // Un événement de l'historique : "tel état, par telle personne, à telle date"
@@ -73,8 +77,10 @@ ficheSchema.virtual("total").get(function () {
     (somme, l) => somme + l.quantite * bareme.montant(l.codeType),
     0
   );
-  // hors forfait : on additionne les montants
-  const hors = (this.lignesHorsForfait || []).reduce((somme, l) => somme + l.montant, 0);
+  // hors forfait : on additionne les montants (AJOUT : sauf les dépenses refusées, qui ne sont pas remboursées)
+  const hors = (this.lignesHorsForfait || [])
+    .filter((l) => l.statut !== "REFUSEE")
+    .reduce((somme, l) => somme + l.montant, 0);
   // on arrondit à 2 décimales
   return Math.round((forfait + hors) * 100) / 100;
 });

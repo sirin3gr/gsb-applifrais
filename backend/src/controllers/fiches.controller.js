@@ -10,6 +10,8 @@
 // (AJOUT) payer et rembourser : le comptable met la fiche en paiement (VA → MP) puis la rembourse (MP → RB).
 //   Le guide décrit ce cycle (chapitre 4) mais ne donne pas ces deux actions ; l'écran du comptable en a besoin.
 // (AJOUT) lire() remplit aussi le nom de la personne dans l'historique (populate), pour afficher « qui a fait quoi ».
+// (AJOUT) deciderLigne : le comptable valide, refuse (avec motif) ou reporte UNE dépense hors forfait d'une fiche clôturée.
+//   Règle apprise pendant le TP Debug : on fait TOUTES les vérifications avant de modifier quoi que ce soit.
 // CHANGÉ import du modèle : le guide écrit "fiche.model", ton fichier est fiche.js.
 const mongoose = require("mongoose");
 const { z } = require("zod");
@@ -143,6 +145,59 @@ exports.rembourser = asyncHandler(async (req, res) => {
     throw new AppError("Seule une fiche en paiement peut être remboursée", 409);
   fiche.etat = "RB";
   fiche.historiqueEtats.push({ etat: "RB", par: req.user.id });
+  await fiche.save();
+  res.json(fiche);
+});
+
+// (AJOUT) « 2026-05 » devient « 2026-06 » : le mois suivant, au format de la base.
+//   new Date(année, mois, 1) : ici « mois » vaut 5 pour mai (de 1 à 12), alors que JavaScript compte de 0 à 11 :
+//   on tombe donc sur JUIN, le mois d'après.
+function moisSuivant(mois) {
+  const [annee, numero] = mois.split("-").map(Number);
+  const d = new Date(annee, numero, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+// (AJOUT) PUT /fiches/:id/lignes/:ligneId/decision : le comptable décide pour UNE dépense.
+//   valider  : la dépense est acceptée.
+//   refuser  : elle n'est pas remboursée (le total la retire) ; un motif est obligatoire.
+//   reporter : elle passe sur la fiche du mois suivant du même visiteur (créée si elle n'existe pas).
+// Défenses : id (400), motif (400), fiche (404), état CL uniquement (409), ligne (404). Le RÔLE est contrôlé dans la route.
+exports.deciderLigne = asyncHandler(async (req, res) => {
+  assertId(req.params.id);
+  assertId(req.params.ligneId);
+  const { decision, motif } = z.object({
+    decision: z.enum(["valider", "refuser", "reporter"]),
+    motif: z.string().trim().max(200).optional(),
+  }).parse(req.body);
+  if (decision === "refuser" && !motif) throw new AppError("Un motif est obligatoire pour refuser une dépense", 400);
+
+  const fiche = await Fiche.findById(req.params.id);
+  if (!fiche) throw new AppError("Fiche introuvable", 404);
+  if (fiche.etat !== "CL") throw new AppError("Seule une fiche clôturée peut être contrôlée", 409);
+  const ligne = fiche.lignesHorsForfait.id(req.params.ligneId);
+  if (!ligne) throw new AppError("Dépense introuvable", 404);
+
+  if (decision === "valider") {
+    ligne.statut = "VALIDEE";
+    ligne.motifRefus = undefined;
+  } else if (decision === "refuser") {
+    ligne.statut = "REFUSEE";
+    ligne.motifRefus = motif;
+  } else {
+    if (ligne.statut === "REFUSEE") throw new AppError("Une dépense refusée ne peut pas être reportée", 409);
+    // 1) on vérifie la fiche d'arrivée AVANT de toucher à la fiche de départ
+    const mois = moisSuivant(fiche.mois);
+    let suivante = await Fiche.findOne({ visiteur: fiche.visiteur, mois });
+    if (suivante && suivante.etat !== "CR")
+      throw new AppError(`La fiche de ${mois} est déjà clôturée : report impossible`, 409);
+    if (!suivante)
+      suivante = new Fiche({ visiteur: fiche.visiteur, mois, etat: "CR", historiqueEtats: [{ etat: "CR", par: req.user.id }] });
+    // 2) on enregistre d'abord l'arrivée, puis on retire du départ : au pire la dépense est en double, jamais perdue
+    suivante.lignesHorsForfait.push({ date: ligne.date, libelle: ligne.libelle, montant: ligne.montant, justificatif: ligne.justificatif });
+    await suivante.save();
+    fiche.lignesHorsForfait = fiche.lignesHorsForfait.filter((l) => String(l._id) !== String(ligne._id));   // on garde toutes les dépenses SAUF celle-ci
+  }
   await fiche.save();
   res.json(fiche);
 });

@@ -73,6 +73,9 @@ export const FichesAPI = {
     http(`/fiches/${id}/justificatif?cle=${encodeURIComponent(cle)}`),
   payer:        (id)        => http(`/fiches/${id}/payer`, { method: "PUT" }),   // VA → MP (comptable)
   rembourser:   (id)        => http(`/fiches/${id}/rembourser`, { method: "PUT" }), // MP → RB (comptable)
+  // (AJOUT) décision du comptable sur une dépense : « valider », « refuser » (avec un motif) ou « reporter »
+  deciderLigne: (id, ligneId, decision, motif) =>
+    http(`/fiches/${id}/lignes/${ligneId}/decision`, { method: "PUT", body: JSON.stringify({ decision, motif }) }),
 };
 
 // (AJOUT) statistiques : une fonction = une route, comme pour FichesAPI
