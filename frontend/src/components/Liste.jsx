@@ -9,6 +9,7 @@
 // (AJOUT) Même colonne : « Mettre en paiement » (fiche validée) et « Marquer remboursée » (en paiement),
 //   pour compléter le cycle CR→CL→VA→MP→RB.
 // (AJOUT) Pagination : le tableau n'affiche que 6 fiches à la fois, avec « Précédent » / « Suivante » en dessous.
+// (AJOUT) Filtre par état et choix du tri (mois ou total) à côté de la recherche par date.
 // ===========================================================================
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -17,11 +18,22 @@ import { ETAT, euro, moisAffiche } from "../utils/format";   // (CHANGÉ) ETAT d
 
 const PAR_PAGE = 6;   // (AJOUT) nombre de fiches affichées par page
 
+// (AJOUT) les façons de trier : chaque entrée est une fonction de comparaison pour .sort()
+//   (résultat négatif : a avant b ; positif : b avant a). « aaaa-mm » se trie bien comme du texte.
+const TRIS = {
+  "mois-desc":  { libelle: "Mois : du plus récent", comparer: (a, b) => b.mois.localeCompare(a.mois) },
+  "mois-asc":   { libelle: "Mois : du plus ancien", comparer: (a, b) => a.mois.localeCompare(b.mois) },
+  "total-desc": { libelle: "Total : du plus élevé", comparer: (a, b) => b.total - a.total },
+  "total-asc":  { libelle: "Total : du plus faible", comparer: (a, b) => a.total - b.total },
+};
+
 export default function Liste() {
   const [fiches, setFiches] = useState([]);       // (GUIDE) vide au début, rempli quand l'API répond
   const [erreur, setErreur] = useState(null);
   const [recherche, setRecherche] = useState("");   // (AJOUT) ce que Sirine tape : « MM-AAAA » ou « JJ-MM-AAAA »
   const [page, setPage] = useState(1);              // (AJOUT) numéro de la page affichée
+  const [etatFiltre, setEtatFiltre] = useState("");  // (AJOUT) « CR », « CL »... ou vide = tous les états
+  const [tri, setTri] = useState("mois-desc");       // (AJOUT) clé de TRIS : par défaut, les mois récents en premier
 
   function charger() {
     FichesAPI.lister().then(setFiches).catch((e) => setErreur(e.message));
@@ -54,10 +66,11 @@ export default function Liste() {
     f.historiqueEtats?.some((h) => h.date?.slice(0, 10) === jour);
   const dateValide = Boolean(mMois || mJour);
   const affichees = fiches.filter((f) => {
+    if (etatFiltre && f.etat !== etatFiltre) return false;   // (AJOUT) l'état choisi dans la liste déroulante
     if (mMois) return f.mois === `${mMois[2]}-${mMois[1]}`;
     if (mJour) return f.mois === jour.slice(0, 7) && aCeJour(f);
     return true;
-  });
+  }).sort(TRIS[tri].comparer);   // (AJOUT) tri APRÈS le filtre et AVANT la pagination, sinon chaque page serait triée à part
 
   // (AJOUT) pagination : on découpe la liste déjà filtrée en pages de PAR_PAGE fiches.
   //   Pourquoi côté front : la recherche par date et les compteurs du comptable utilisent toute la liste chargée,
@@ -89,6 +102,14 @@ export default function Liste() {
         <input id="recherche-date" placeholder="Rechercher par date" maxLength={10} autoComplete="off" value={recherche} onChange={(e) => { setRecherche(e.target.value); setPage(1); }} />
         {recherche && <button className="lien" onClick={() => { setRecherche(""); setPage(1); }}>Effacer</button>}
         {recherche && !dateValide && <span className="aide-filtre">Format attendu : 06-2026 ou 15-06-2026</span>}
+        {/* (AJOUT) deux listes déroulantes : filtre par état et tri. Changer l'une ramène à la page 1. */}
+        <select aria-label="Filtrer par état" value={etatFiltre} onChange={(e) => { setEtatFiltre(e.target.value); setPage(1); }}>
+          <option value="">Tous les états</option>
+          {Object.keys(ETAT).map((code) => <option key={code} value={code}>{ETAT[code]}</option>)}
+        </select>
+        <select aria-label="Trier les fiches" value={tri} onChange={(e) => { setTri(e.target.value); setPage(1); }}>
+          {Object.keys(TRIS).map((cle) => <option key={cle} value={cle}>{TRIS[cle].libelle}</option>)}
+        </select>
       </div>
 
       <div className="carte tableau">
@@ -118,7 +139,7 @@ export default function Liste() {
             ))}
           </tbody>
         </table>
-        {affichees.length === 0 && <div className="vide">Aucune fiche{dateValide ? " pour cette date" : ""}.</div>}
+        {affichees.length === 0 && <div className="vide">Aucune fiche{dateValide ? " pour cette date" : ""}{etatFiltre ? " dans cet état" : ""}.</div>}
         {/* (AJOUT) boutons de page : affichés seulement s'il y a plus d'une page */}
         {nbPages > 1 && (
           <div className="pagination">
