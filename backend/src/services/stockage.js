@@ -1,6 +1,6 @@
 // ===========================================================================
-// services/stockage.js — déposer un reçu dans S3, et fabriquer un lien temporaire
-// [GUIDE] Chapitre 7.5 : code identique.
+// services/stockage.js - déposer un reçu dans S3, et fabriquer un lien temporaire
+// (GUIDE) Chapitre 7.5 : code identique.
 // Règle : la base garde seulement la CLÉ du fichier ; l'image vit dans S3.
 // ===========================================================================
 const crypto = require("crypto");

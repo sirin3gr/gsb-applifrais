@@ -1,11 +1,7 @@
-// ===========================================================================
-// test-barrieres.js — script jetable qui casse les règles exprès (Livrable 2)
-// [AJOUT] Script de nous (hors guide). Le guide demande, dans mongosh ou Atlas,
-//   d'insérer un doublon puis un etat "ZZ" et de noter les erreurs. Ici on le fait
-//   en Node, en parlant DIRECTEMENT à la collection (sans Mongoose) pour prouver
-//   que la base se défend seule : doublon refusé (code 11000), etat inconnu refusé (121).
+// test-barrieres.js - script jetable qui casse les règles exprès (Livrable 2)
+// AJOUT Script de nous (hors guide). Le guide demande, dans mongosh ou Atlas, d'insérer un doublon puis un etat "ZZ" et de noter les erreurs. Ici on le fait en Node, en parlant DIRECTEMENT à la collection (sans Mongoose) pour prouver que la base se défend seule : doublon refusé (code 11000), etat inconnu refusé (121).
 // Lancement : node src/test-barrieres.js
-// ===========================================================================
+
 require("dotenv").config();
 const mongoose = require("mongoose");
 

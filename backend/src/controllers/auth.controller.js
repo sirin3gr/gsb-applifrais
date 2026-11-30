@@ -1,18 +1,14 @@
-// ===========================================================================
-// controllers/auth.controller.js — la connexion (login) et « qui suis-je » (moi)
-// [GUIDE] Chapitre 3.7 : logique identique (Zod -> findOne -> bcrypt.compare -> jwt.sign).
-// [CHANGÉ] L'import du modèle : le guide écrit "../models/visiteur.model", ton
-//   fichier s'appelle visiteur.js, donc "../models/visiteur".
-// [CHANGÉ] `exports.login` n'est pas enveloppé dans asyncHandler : le guide ne le
-//   fait pas non plus, et Express 5 envoie déjà les erreurs async au gestionnaire.
-// ===========================================================================
+// controllers/auth.controller.js - la connexion (login) et « qui suis-je » (moi)
+// GUIDE Chapitre 3.7 : logique identique (Zod -> findOne -> bcrypt.compare -> jwt.sign).
+// CHANGÉ L'import du modèle : le guide écrit "../models/visiteur.model", mon fichier s'appelle visiteur.js, donc "../models/visiteur".
+// CHANGÉ `exports.login` n'est pas enveloppé dans asyncHandler : le guide ne le fait pas non plus, et Express 5 envoie déjà les erreurs async au gestionnaire.
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { z } = require("zod");
-const Visiteur = require("../models/visiteur");        // [CHANGÉ] chemin adapté à notre fichier
+const Visiteur = require("../models/visiteur");        // (CHANGÉ) chemin adapté à notre fichier
 const AppError = require("../utils/AppError");
 
-// [GUIDE] Zod impose que email et password soient des CHAÎNES : un { "$gt": "" } est rejeté
+// (GUIDE) Zod impose que email et password soient des CHAÎNES : un { "$gt": "" } est rejeté
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),

@@ -1,9 +1,9 @@
 // ===========================================================================
-// models/fiche.js — le cœur : la fiche de frais avec ses lignes EMBARQUÉES
-// [GUIDE] Chapitre 1.6 + 1.7 : les 3 sous-schémas, le schéma de la fiche, les 2 index
+// models/fiche.js - le cœur : la fiche de frais avec ses lignes EMBARQUÉES
+// (GUIDE) Chapitre 1.6 + 1.7 : les 3 sous-schémas, le schéma de la fiche, les 2 index
 //   et le champ virtuel `total` (calculé à chaque lecture, jamais stocké).
-// [AJOUT] Les commentaires explicatifs ligne par ligne sont de nous (pédagogie).
-// [AJOUT] La dernière ligne `module.exports = mongoose.model("Fiche", ...)` :
+// (AJOUT) Les commentaires explicatifs ligne par ligne sont de nous (pédagogie).
+// (AJOUT) La dernière ligne `module.exports = mongoose.model("Fiche", ...)` :
 //   le guide ne la montre pas dans son extrait, mais sans elle les autres
 //   fichiers ne peuvent pas faire require("../models/fiche").
 // ===========================================================================
@@ -49,7 +49,7 @@ const ficheSchema = new mongoose.Schema(
     // CR=Créée, CL=Clôturée, VA=Validée, MP=Mise en paiement, RB=Remboursée
     etat: { type: String, enum: ["CR", "CL", "VA", "MP", "RB"], default: "CR" },
 
-    // Les [ ] veulent dire "un tableau de" : les lignes sont EMBARQUÉES dans la fiche
+    // Les crochets veulent dire "un tableau de" : les lignes sont EMBARQUÉES dans la fiche
     lignesForfait:     [ligneForfaitSchema],
     lignesHorsForfait: [ligneHorsForfaitSchema],
     historiqueEtats:   [evenementSchema],
@@ -79,5 +79,5 @@ ficheSchema.virtual("total").get(function () {
   return Math.round((forfait + hors) * 100) / 100;
 });
 
-// [AJOUT] cette ligne exporte le modèle (voir l'en-tête du fichier)
+// (AJOUT) cette ligne exporte le modèle (voir l'en-tête du fichier)
 module.exports = mongoose.model("Fiche", ficheSchema);

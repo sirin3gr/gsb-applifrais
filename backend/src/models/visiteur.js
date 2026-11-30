@@ -1,9 +1,9 @@
 // ===========================================================================
-// models/visiteur.js — les utilisateurs (visiteurs ET comptables)
-// [GUIDE] Chapitre 1.5 : schéma identique. Une seule collection + un champ `role`
+// models/visiteur.js - les utilisateurs (visiteurs ET comptables)
+// (GUIDE) Chapitre 1.5 : schéma identique. Une seule collection + un champ `role`
 //   (plutôt que deux collections jumelles) : pas de duplication, et un 3e rôle
 //   s'ajoute en changeant une seule ligne (l'enum).
-// [AJOUT] Les commentaires explicatifs ligne par ligne sont de nous (pédagogie).
+// (AJOUT) Les commentaires explicatifs ligne par ligne sont de nous (pédagogie).
 // ===========================================================================
 const mongoose = require("mongoose");
 

@@ -1,10 +1,9 @@
-// ===========================================================================
-// middlewares/errorHandler.js — le gestionnaire d'erreurs central
-// [GUIDE] Chapitre 2.7 : code identique.
+// middlewares/errorHandler.js - le gestionnaire d'erreurs central
+// GUIDE Chapitre 2.7 : code identique.
 // Un seul endroit traduit toutes les erreurs en JSON propre :
-//   Zod -> 400 · doublon Mongo (11000) -> 409 · AppError -> son code · le reste -> 500
+//   Zod -> 400, doublon Mongo (11000) -> 409, AppError -> son code, le reste -> 500
 // Il doit être branché EN DERNIER dans app.js, sinon il n'attrape rien.
-// ===========================================================================
+
 const { ZodError } = require("zod");
 
 module.exports = (err, req, res, next) => {

@@ -1,16 +1,12 @@
-// ===========================================================================
-// seed.js — remplit la base avec un jeu de test (npm run seed)
-// [GUIDE] Le guide cite ce fichier ("seed.js # jeu de test" dans l'arborescence,
-//   script `npm run seed`) mais n'en donne pas le code.
-// [AJOUT] Le contenu est de nous : le barème (4 types), 4 comptes (3 visiteurs dont
-//   Bunisset, Cottet, Tusseau, + la comptable Lacombe) et 7 fiches dans tous les états.
-//   Le prénom de Tusseau, les emails et le mot de passe Test1234 sont INVENTÉS.
-// [AJOUT] Les fiches de Bunisset (mai et juin) donnent exactement les totaux des
-//   maquettes du guide : 333,50 € et 74,30 €.
-// [CHANGÉ] bcrypt avec un coût de 12 (et non 10) : c'est la valeur que le guide
+// seed.js - remplit la base avec un jeu de test (npm run seed)
+// GUIDE  : Le guide cite ce fichier ("seed.js # jeu de test" dans l'arborescence, script `npm run seed`) mais n'en donne pas le code.
+// AJOUT : Le contenu est de nous : le barème (4 types), 4 comptes (3 visiteurs dont Bunisset, Cottet, Tusseau, + la comptable Lacombe) et 7 fiches dans tous les états.
+// Le prénom de Tusseau, les emails et le mot de passe Test1234 sont INVENTÉS.
+// AJOUT : Les fiches de Bunisset (mai et juin) donnent exactement les totaux des maquettes du guide : 333,50 € et 74,30 €.
+// CHANGÉ : bcrypt avec un coût de 12 (et non 10) : c'est la valeur que le guide
 //   recommande au chapitre 3.2 (OWASP : au moins 12).
-// [ATTENTION] Ce script EFFACE tout avant de recréer : jamais sur de vraies données.
-// ===========================================================================
+// ATTENTION Ce script EFFACE tout avant de recréer : jamais sur de vraies données.
+//   Il est prévu pour une base de test locale, pas pour un serveur de production.
 require("dotenv").config();
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");              // pour hacher les mots de passe (chapitre 3)

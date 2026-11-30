@@ -1,8 +1,8 @@
 // ===========================================================================
-// components/Login.jsx — l'écran de connexion
-// [GUIDE] Chapitre 6.5 : useState (email, password, erreur), soumettre() -> AuthAPI.login
+// components/Login.jsx - l'écran de connexion
+// (GUIDE) Chapitre 6.5 : useState (email, password, erreur), soumettre() -> AuthAPI.login
 //   -> setSession -> redirection.
-// [AJOUT] Champs PRÉ-REMPLIS avec denis.bunisset@gsb.fr / Test1234 : pratique pour la
+// (AJOUT) Champs PRÉ-REMPLIS avec denis.bunisset@gsb.fr / Test1234 : pratique pour la
 //   démo (comptes du seed.js). À retirer en vrai.
 // ===========================================================================
 import { useState } from "react";

@@ -1,6 +1,6 @@
 // ===========================================================================
-// app.js — l'application Express : middlewares puis routes
-// [GUIDE] Chapitre 2.8 : code identique.
+// app.js - l'application Express : middlewares puis routes
+// (GUIDE) Chapitre 2.8 : code identique.
 // Pourquoi séparer app.js (l'application) et server.js (le démarrage) : on peut
 //   tester l'app sans ouvrir de port, et le code est plus clair.
 // ORDRE IMPORTANT : sécurité d'abord (helmet, cors), puis lecture du JSON, puis

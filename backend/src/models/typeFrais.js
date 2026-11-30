@@ -1,10 +1,10 @@
 // ===========================================================================
-// models/typeFrais.js — le barème (les tarifs) stocké EN BASE
-// [GUIDE] Chapitre 1.4 : schéma du barème (code, libelle, montant, unite, actif, dateDebut).
+// models/typeFrais.js - le barème (les tarifs) stocké EN BASE
+// (GUIDE) Chapitre 1.4 : schéma du barème (code, libelle, montant, unite, actif, dateDebut).
 // Pourquoi en base et pas en dur : si le prix du km change, on modifie une ligne
 //   au lieu de modifier, retester et redéployer le code (donnée de référence).
-// [AJOUT] Les commentaires explicatifs ligne par ligne sont de nous (pédagogie).
-// [AJOUT] Le 3e argument de mongoose.model force le nom de collection "typesFrais" :
+// (AJOUT) Les commentaires explicatifs ligne par ligne sont de nous (pédagogie).
+// (AJOUT) Le 3e argument de mongoose.model force le nom de collection "typesFrais" :
 //   sans lui Mongoose l'appellerait "typefrais" et le $lookup du chapitre 5
 //   (from: "typesFrais") ne trouverait rien.
 // ===========================================================================

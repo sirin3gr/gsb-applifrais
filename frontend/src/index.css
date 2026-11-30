@@ -1,19 +1,142 @@
 /* ===========================================================================
-   index.css — le style de l'application
-   [AJOUT] Tout ce fichier est de nous : le guide ne fournit pas de CSS. Rien de
-   métier ici, juste de quoi rendre l'appli lisible (barre, formulaire, tableau,
-   bannière d'erreur). Il est chargé par `import "./index.css"` dans main.jsx.
+   index.css - le style de l'application (thème rouge cerise, pour ordinateur)
+   (AJOUT) Tout ce fichier est de nous : le guide ne fournit pas de CSS (ses maquettes sont
+   des croquis "sans se soucier des couleurs finales"). Rien de métier ici.
+   (CHANGÉ) Nouvelle interface : menu latéral bordeaux, accents cerise, frise des étapes,
+   badges d'état. Les maquettes finales sont dans le canevas "GSB AppliFrais - 3 pistes d'interface".
+   Il est chargé par `import "./index.css"` dans main.jsx.
    =========================================================================== */
-body { font-family: system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #1b2430; }
-.barre { display: flex; gap: 1rem; align-items: center; padding: .75rem 1.25rem; background: #12355b; color: #fff; }
-.barre a { color: #fff; font-weight: 700; text-decoration: none; }
-.barre span { margin-left: auto; }
-main { max-width: 900px; margin: 1.5rem auto; padding: 0 1rem; }
-.login { max-width: 340px; margin: 4rem auto; display: grid; gap: .75rem; background: #fff; padding: 1.5rem; border-radius: 8px; }
-.login label { display: grid; gap: .25rem; font-size: .9rem; }
-input, button { font: inherit; padding: .5rem; }
-button { cursor: pointer; }
+
+/* Les couleurs en un seul endroit : pour changer de rouge, on ne modifie que cette liste */
+:root {
+  --cerise: #b3122f;
+  --cerise-fonce: #7d0c20;
+  --vin: #2a0f15;          /* fond du menu */
+  --fond: #faf7f7;
+  --carte: #ffffff;
+  --bord: #eadcdd;
+  --texte: #2a1519;
+  --discret: #6b5459;      /* texte secondaire (contraste suffisant sur blanc) */
+}
+
+body { font-family: system-ui, "Segoe UI", sans-serif; margin: 0; background: var(--fond); color: var(--texte); line-height: 1.45; font-size: 14px; }
+a { color: var(--cerise); }
+a:hover { color: var(--cerise-fonce); }
+h1 { font-size: 28px; margin: 0 0 20px; }
+h2 { font-size: 16px; margin: 0 0 16px; }
+
+/* --- formulaires et boutons --- */
+input { font: inherit; padding: 8px 10px; border: 1px solid #d9c8ca; border-radius: 6px; background: #fff; color: var(--texte); box-sizing: border-box; }
+button { font: inherit; cursor: pointer; background: var(--cerise); color: #fff; border: 0; border-radius: 6px; padding: 9px 18px; font-weight: 600; }
+button:hover { background: var(--cerise-fonce); }
+button.secondaire { background: #fff; color: var(--cerise); border: 1px solid var(--cerise); }
+button.secondaire:hover { background: #faf1f2; }
+button.sombre { background: var(--vin); }
+button.lien { background: none; color: var(--cerise); padding: 0; font-weight: 400; text-decoration: underline; }
+
 .erreur, .banniere-erreur { color: #b00020; }
 .banniere-erreur { background: #fde7ea; padding: .5rem .75rem; border-radius: 4px; margin-bottom: 1rem; }
-table { width: 100%; border-collapse: collapse; background: #fff; }
-th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #e3e6ea; }
+
+/* --- connexion --- */
+.login { max-width: 340px; margin: 4rem auto; display: grid; gap: .75rem; background: var(--carte); border: 1px solid var(--bord); padding: 1.5rem; border-radius: 10px; }
+.login h1 { font-size: 22px; margin: 0; color: var(--cerise); }
+.login label { display: grid; gap: .25rem; font-size: .9rem; }
+
+/* --- la coquille : menu à gauche + contenu --- */
+.appli { display: flex; min-height: 100vh; }
+.menu { width: 240px; flex: none; background: var(--vin); color: #ecdfe1; display: flex; flex-direction: column; padding: 24px 16px; box-sizing: border-box; position: sticky; top: 0; height: 100vh; }
+.menu .logo { color: #fff; font-weight: 700; font-size: 18px; text-decoration: none; padding: 0 8px 28px; }
+.menu .lien-menu { color: #e6d3d6; border-radius: 6px; padding: 10px 12px; margin-bottom: 4px; text-decoration: none; font-weight: 600; }
+.menu .lien-menu:hover { background: #3d1a22; }
+.menu .lien-menu.active { color: #fff; background: var(--cerise); }   /* (AJOUT) classe posée automatiquement par NavLink sur la page courante */
+.menu .profil { margin-top: auto; padding: 16px 8px 0; border-top: 1px solid #4a2830; display: grid; gap: 2px; }
+.menu .profil b { color: #fff; }
+.menu .profil span { color: #cdb8bc; font-size: 13px; }
+.menu .profil button { margin-top: 12px; background: transparent; border: 1px solid #7d5a62; }
+.menu .profil button:hover { background: #3d1a22; }
+main { flex: 1; min-width: 0; max-width: 1240px; padding: 32px 48px 48px; box-sizing: border-box; }
+
+/* --- cartes, grilles --- */
+.carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 22px; margin-bottom: 1rem; }
+.trois { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
+.trois .carte { margin-bottom: 0; }
+.entete { display: flex; align-items: flex-end; margin: 10px 0 22px; }
+.entete h1 { margin: 0; }
+.total { margin-left: auto; text-align: right; color: var(--discret); font-size: 13px; }
+.total b { display: block; font-size: 28px; color: var(--cerise); }
+.discret { color: var(--discret); font-size: 13px; }
+
+/* --- écran détail : forfaits, hors forfait, historique --- */
+.ligne-forfait { display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; }
+.ligne-forfait span:first-child { flex: 1; }
+.ligne-forfait input { width: 84px; text-align: right; }
+.ligne-forfait .unite { width: 26px; color: var(--discret); }
+.ligne-frais { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #faf1f2; border-radius: 6px; margin-bottom: 6px; }
+.ligne-frais .montant { margin-left: auto; font-weight: 600; }
+.form-ligne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 14px 0 12px; }
+/* (CHANGÉ) les champs prenaient leur largeur naturelle et débordaient de la carte : on leur donne 100 % de la colonne et on autorise à rétrécir (min-width: 0) */
+.form-ligne input { width: 100%; min-width: 0; }
+.form-ligne .deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.boutons { display: flex; gap: 10px; }
+.boutons button { flex: 1; min-width: 0; }
+/* (CHANGÉ) plus de trait vertical ni de rond à côté des états : simple liste */
+.historique { list-style: none; margin: 0; padding: 0; }
+.historique li { position: relative; margin-bottom: 12px; }
+.actions-fiche { margin-top: auto; padding-top: 20px; display: grid; gap: 8px; }
+
+/* --- frise des étapes (CR, CL, VA, MP, RB) --- */
+.frise { display: flex; align-items: center; background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 16px 24px; margin-bottom: 24px; }
+.etape { display: flex; align-items: center; gap: 10px; color: var(--discret); }
+.pastille { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #d3bfc2; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.etape.fait .pastille { background: var(--cerise); border-color: var(--cerise); color: #fff; }
+.etape.courante { color: var(--texte); font-weight: 700; }
+.trait { flex: 1; height: 2px; background: #e3d3d5; margin: 0 14px; }
+.trait.fait { background: var(--cerise); }
+
+/* --- badges d'état (une teinte par état) --- */
+.badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.etat-CR { background: #ece6e7; color: #4a3b3e; }
+.etat-CL { background: #fdf0cf; color: #6b4a00; }
+.etat-VA { background: #dcebfa; color: #13406e; }
+.etat-MP { background: #e3e8f7; color: #26307a; }
+.etat-RB { background: #dcf0e1; color: #14532d; }
+
+/* --- liste des fiches --- */
+.compteurs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+.compteurs .carte { padding: 16px 18px; margin: 0; }
+.compteurs b { display: block; font-size: 24px; margin-top: 6px; }
+.compteurs .a-valider b { color: var(--cerise); }
+.nouvelle { display: flex; gap: 8px; margin-bottom: 1rem; }
+.tableau { padding: 0; overflow: hidden; }
+table { width: 100%; border-collapse: collapse; }
+th { background: #faf1f2; color: var(--discret); font-size: 13px; font-weight: 600; text-align: left; padding: 12px 20px; }
+td { padding: 14px 20px; border-top: 1px solid var(--bord); }
+.droite { text-align: right; }
+/* la colonne Action : "Ouvrir" + un emplacement de largeur fixe pour le bouton, donc "Ouvrir" reste aligné d'une ligne à l'autre */
+.actions-ligne { display: flex; justify-content: flex-end; align-items: center; gap: 20px; }
+.emplacement { width: 176px; }
+.emplacement button { width: 100%; padding: 6px 12px; }
+
+/* --- scanner un reçu (écran 5) --- */
+.scan-colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 16px; align-items: start; }
+.scan-colonnes img { max-width: 100%; border-radius: 6px; }
+.scan-colonnes form { display: grid; gap: 12px; }
+.scan-colonnes label { display: flex; align-items: center; gap: 10px; }
+.puce { border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 600; }
+.puce.ok { background: #dcf0e1; color: #14532d; }       /* "lecture fiable" = vert (maquette) */
+.puce.alerte { background: #fde6c8; color: #7a3b00; }   /* "à vérifier" = orange (maquette) */
+
+/* (AJOUT) listes déroulantes, filtre au-dessus du tableau, page Nouvelle fiche */
+select { font: inherit; padding: 9px 36px 9px 12px; border: 1px solid #d9c8ca; border-radius: 8px; color: var(--texte); cursor: pointer; box-sizing: border-box;
+  appearance: none; background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%237d0c20' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 12px center; }
+select:hover { border-color: var(--cerise); }
+select:focus, input:focus { outline: none; border-color: var(--cerise); box-shadow: 0 0 0 3px rgba(179, 18, 47, 0.15); }
+.filtre { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.filtre-titre { position: absolute; left: -9999px; }   /* (AJOUT) le libellé reste lu par les lecteurs d'écran, mais on ne l'affiche pas : la loupe et le texte grisé suffisent */
+.filtre input { width: 380px; padding-left: 38px; background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b5459' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20 20l-4-4'/></svg>") no-repeat 12px center; }
+.aide-filtre { color: var(--discret); font-size: 13px; }
+.vide { padding: 24px; text-align: center; color: var(--discret); }
+.carte-nouvelle { max-width: 420px; }
+.carte-nouvelle form { display: grid; gap: 12px; margin-top: 12px; }
+.carte-nouvelle label { font-weight: 600; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

@@ -1,7 +1,7 @@
 # GSB AppliFrais
 
 Gestion des frais des visiteurs médicaux (fiches de frais mensuelles, clôture par le visiteur, validation par le comptable).
-React · Express · MongoDB Atlas · stockage S3 (Backblaze B2).
+React, Express, MongoDB Atlas, stockage S3 (Backblaze B2).
 
 ## Lancer
 
@@ -13,7 +13,7 @@ React · Express · MongoDB Atlas · stockage S3 (Backblaze B2).
 4. Tout démarrer : `npm run dev` → http://localhost:5173
 
 Comptes de test (mot de passe `Test1234`) :
-- visiteur : `denis.bunisset@gsb.fr`
+- visiteur : `denis.bunisset@gsb.fr`, `sylvain.cottet@gsb.fr`, `louis.tusseau@gsb.fr`
 - comptable : `sylvie.lacombe@gsb.fr`
 
 ## Architecture
@@ -28,6 +28,6 @@ React (5173) → API Express `/api/v1` (3000) → MongoDB Atlas (données) + buc
 ## Structure
 
 ```
-backend/src : config · models · controllers · routes · middlewares · services · utils
-frontend/src : main.jsx · services/api.js · components (Login, Layout, Liste, Detail)
+backend/src : config, models, controllers, routes, middlewares, services, utils
+frontend/src : main.jsx, services/api.js, components (Login, Layout, Liste, Detail, ScanRecu), utils/format.js
 ```

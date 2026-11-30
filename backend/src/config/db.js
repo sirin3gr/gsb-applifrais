@@ -1,7 +1,6 @@
-// ===========================================================================
-// config/db.js — la connexion à MongoDB Atlas
-// [GUIDE] Chapitre 2.5 : code identique (seuls les commentaires sont de nous).
-// ===========================================================================
+// config/db.js  la connexion à MongoDB Atlas
+// GUIDE Chapitre 2.5 : code identique 
+
 const mongoose = require("mongoose");
 
 async function connectDB() {
