@@ -6,6 +6,9 @@
 //   1. le montant des fiches sur les 12 derniers mois, calculé avec la liste que l'API renvoie déjà
 //      (le visiteur y reçoit SES fiches, le comptable toutes les fiches : la sécurité reste côté API) ;
 //   2. pour le comptable seulement, le total remboursé par type de frais (route /stats/par-type).
+// (AJOUT) Version complète : le comptable voit aussi le classement des visiteurs de l'année (même méthode :
+//   on additionne les totaux de la liste déjà chargée, car le total d'une fiche est calculé et non stocké en base,
+//   donc une agrégation MongoDB ne pourrait pas le sommer). Le montant de chaque état est aussi affiché.
 // ===========================================================================
 import { useEffect, useState } from "react";
 import { FichesAPI, StatsAPI, getVisiteur } from "../services/api";
@@ -48,6 +51,19 @@ export default function Statistiques() {
   const maxMois = Math.max(...parMois.map((x) => x.total), 1);
   const maxType = Math.max(...parType.map((t) => t.total), 1);
 
+  // (AJOUT) classement des visiteurs : les 5 qui ont déclaré le plus de frais cette année (comptable seulement).
+  //   On range les fiches de l'année dans un objet : une entrée par visiteur, qui grossit à chaque fiche.
+  const annee = String(new Date().getFullYear());
+  const parVisiteur = {};
+  fiches.filter((f) => f.mois.startsWith(annee) && f.visiteur?._id).forEach((f) => {
+    const id = f.visiteur._id;
+    if (!parVisiteur[id]) parVisiteur[id] = { nom: `${f.visiteur.prenom} ${f.visiteur.nom}`, total: 0, nbFiches: 0 };
+    parVisiteur[id].total += f.total;
+    parVisiteur[id].nbFiches += 1;
+  });
+  const classement = Object.values(parVisiteur).sort((a, b) => b.total - a.total).slice(0, 5);
+  const maxVisiteur = Math.max(...classement.map((v) => v.total), 1);
+
   return (
     <div>
       <h1>Statistiques</h1>
@@ -88,11 +104,25 @@ export default function Statistiques() {
         </div>
       )}
 
+      {role === "comptable" && (
+        <div className="carte">
+          <h2>Classement des visiteurs en {annee}</h2>
+          {classement.length === 0 && <div className="vide">Aucune fiche cette année.</div>}
+          {classement.map((v, i) => (
+            <div className="ligne-stat" key={v.nom} title={`${v.nbFiches} fiche${v.nbFiches > 1 ? "s" : ""} en ${annee}`}>
+              <span className="ligne-stat-nom">{i + 1}. {v.nom}</span>
+              <div className="ligne-stat-piste"><div className="ligne-stat-barre" style={{ width: `${(v.total / maxVisiteur) * 100}%` }} /></div>
+              <b>{euro(v.total)}</b>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="carte">
         <h2>Fiches par état</h2>
         <div className="etats-liste">
           {Object.keys(ETAT).map((e) => (
-            <div key={e}><span className={`badge etat-${e}`}>{ETAT[e]}</span> <b>{nb(e)}</b></div>
+            <div key={e}><span className={`badge etat-${e}`}>{ETAT[e]}</span> <b>{nb(e)}</b> <span className="discret">{euro(somme(fiches.filter((f) => f.etat === e)))}</span></div>
           ))}
         </div>
       </div>
