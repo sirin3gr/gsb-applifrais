@@ -10,10 +10,12 @@
 //   pour compléter le cycle CR→CL→VA→MP→RB.
 // (AJOUT) Pagination : le tableau n'affiche que 6 fiches à la fois, avec « Précédent » / « Suivante » en dessous.
 // (AJOUT) Filtre par état et choix du tri (mois ou total) à côté de la recherche par date.
+// (AJOUT) Bouton « Exporter en CSV » : télécharge un fichier Excel avec les fiches affichées (filtre et tri compris).
 // ===========================================================================
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FichesAPI, getVisiteur } from "../services/api";
+import { telechargerCsv } from "../utils/csv";   // (AJOUT) fabrique et télécharge le fichier CSV
 import { ETAT, euro, moisAffiche } from "../utils/format";   // (CHANGÉ) ETAT déplacé dans utils/format.js (partagé avec Detail) ; euro() = « 74,30 € » comme la maquette
 
 const PAR_PAGE = 6;   // (AJOUT) nombre de fiches affichées par page
@@ -80,6 +82,20 @@ export default function Liste() {
   const pageCourante = Math.min(page, nbPages);
   const visibles = affichees.slice((pageCourante - 1) * PAR_PAGE, pageCourante * PAR_PAGE);
 
+  // (AJOUT) export CSV : on exporte TOUTES les fiches de la liste filtrée et triée (affichees), pas seulement la page affichée.
+  //   Le total est écrit avec une virgule (74,30) pour qu'Excel en français le lise comme un nombre.
+  function exporter() {
+    const entetes = role === "comptable" ? ["Mois", "Visiteur", "État", "Total (€)"] : ["Mois", "État", "Total (€)"];
+    const lignes = affichees.map((f) => {
+      const ligne = [moisAffiche(f.mois)];
+      if (role === "comptable") ligne.push(`${f.visiteur?.prenom} ${f.visiteur?.nom}`);
+      ligne.push(ETAT[f.etat], Number(f.total).toFixed(2).replace(".", ","));
+      return ligne;
+    });
+    const aujourdhui = new Date().toISOString().slice(0, 10);   // « aaaa-mm-jj » pour le nom du fichier
+    telechargerCsv(`fiches-${aujourdhui}.csv`, entetes, lignes);
+  }
+
   // (AJOUT) compteurs affichés au comptable : simple comptage de la liste déjà chargée (aucun appel de plus)
   const nb = (etat) => fiches.filter((f) => f.etat === etat).length;
 
@@ -110,6 +126,8 @@ export default function Liste() {
         <select aria-label="Trier les fiches" value={tri} onChange={(e) => { setTri(e.target.value); setPage(1); }}>
           {Object.keys(TRIS).map((cle) => <option key={cle} value={cle}>{TRIS[cle].libelle}</option>)}
         </select>
+        {/* (AJOUT) désactivé quand il n'y a rien à exporter */}
+        <button className="secondaire export" disabled={affichees.length === 0} onClick={exporter}>Exporter en CSV</button>
       </div>
 
       <div className="carte tableau">
