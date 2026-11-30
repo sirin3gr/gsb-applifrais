@@ -4,7 +4,7 @@
 // GUIDE  = vient du guide PDF (avec le chapitre)
 // CHANGÉ = modifié par rapport au guide (avec la raison)
 //
-// AJOUT = Tout ce fichier est reconstruit par Claude. Le guide (1.6) fait seulement `require("../config/bareme")` et appelle `bareme.montant(code), mais n'en donne pas le contenu. Les prix viennent des valeurs du front dans le guide : KM 0,62 / EF 110 / NUI 80 / REP 25.
+// AJOUT = Tout ce fichier est de nous. Le guide (1.6) fait seulement `require("../config/bareme")` et appelle `bareme.montant(code), mais n'en donne pas le contenu. Les prix viennent des valeurs du front dans le guide : KM 0,62 / EF 110 / NUI 80 / REP 25.
 // À SAVOIR : La vraie source des tarifs est la collection `typesFrais`
 //   (chapitre 1.4) ; ce fichier sert seulement au calcul du `total`.
 
