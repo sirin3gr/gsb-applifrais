@@ -8,16 +8,20 @@
 // (AJOUT) Filtre par date en haut (un mois) ; la création d'une fiche passe dans le menu (page NouvelleFiche.jsx).
 // (AJOUT) Même colonne : « Mettre en paiement » (fiche validée) et « Marquer remboursée » (en paiement),
 //   pour compléter le cycle CR→CL→VA→MP→RB.
+// (AJOUT) Pagination : le tableau n'affiche que 6 fiches à la fois, avec « Précédent » / « Suivante » en dessous.
 // ===========================================================================
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FichesAPI, getVisiteur } from "../services/api";
 import { ETAT, euro, moisAffiche } from "../utils/format";   // (CHANGÉ) ETAT déplacé dans utils/format.js (partagé avec Detail) ; euro() = « 74,30 € » comme la maquette
 
+const PAR_PAGE = 6;   // (AJOUT) nombre de fiches affichées par page
+
 export default function Liste() {
   const [fiches, setFiches] = useState([]);       // (GUIDE) vide au début, rempli quand l'API répond
   const [erreur, setErreur] = useState(null);
   const [recherche, setRecherche] = useState("");   // (AJOUT) ce que Sirine tape : « MM-AAAA » ou « JJ-MM-AAAA »
+  const [page, setPage] = useState(1);              // (AJOUT) numéro de la page affichée
 
   function charger() {
     FichesAPI.lister().then(setFiches).catch((e) => setErreur(e.message));
@@ -55,6 +59,14 @@ export default function Liste() {
     return true;
   });
 
+  // (AJOUT) pagination : on découpe la liste déjà filtrée en pages de PAR_PAGE fiches.
+  //   Pourquoi côté front : la recherche par date et les compteurs du comptable utilisent toute la liste chargée,
+  //   les paginer côté API les fausserait.
+  //   Math.min : si la liste raccourcit (filtre, action), on ne reste pas sur une page qui n'existe plus.
+  const nbPages = Math.max(1, Math.ceil(affichees.length / PAR_PAGE));
+  const pageCourante = Math.min(page, nbPages);
+  const visibles = affichees.slice((pageCourante - 1) * PAR_PAGE, pageCourante * PAR_PAGE);
+
   // (AJOUT) compteurs affichés au comptable : simple comptage de la liste déjà chargée (aucun appel de plus)
   const nb = (etat) => fiches.filter((f) => f.etat === etat).length;
 
@@ -74,8 +86,8 @@ export default function Liste() {
       {/* (AJOUT) recherche par date : un seul champ texte, format MM-AAAA ou JJ-MM-AAAA */}
       <div className="filtre">
         <label className="filtre-titre" htmlFor="recherche-date">Rechercher par date</label>
-        <input id="recherche-date" placeholder="Rechercher par date" maxLength={10} autoComplete="off" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
-        {recherche && <button className="lien" onClick={() => setRecherche("")}>Effacer</button>}
+        <input id="recherche-date" placeholder="Rechercher par date" maxLength={10} autoComplete="off" value={recherche} onChange={(e) => { setRecherche(e.target.value); setPage(1); }} />
+        {recherche && <button className="lien" onClick={() => { setRecherche(""); setPage(1); }}>Effacer</button>}
         {recherche && !dateValide && <span className="aide-filtre">Format attendu : 06-2026 ou 15-06-2026</span>}
       </div>
 
@@ -85,7 +97,7 @@ export default function Liste() {
             <th>Mois</th>{role === "comptable" && <th>Visiteur</th>}<th>État</th><th className="droite">Total</th><th className="droite">Action</th>
           </tr></thead>
           <tbody>
-            {affichees.map((f) => (
+            {visibles.map((f) => (
               <tr key={f._id}>
                 <td>{moisAffiche(f.mois)}</td>
                 {role === "comptable" && <td>{f.visiteur?.prenom} {f.visiteur?.nom}</td>}
@@ -107,6 +119,14 @@ export default function Liste() {
           </tbody>
         </table>
         {affichees.length === 0 && <div className="vide">Aucune fiche{dateValide ? " pour cette date" : ""}.</div>}
+        {/* (AJOUT) boutons de page : affichés seulement s'il y a plus d'une page */}
+        {nbPages > 1 && (
+          <div className="pagination">
+            <button className="secondaire" disabled={pageCourante === 1} onClick={() => setPage(pageCourante - 1)}>Précédent</button>
+            <span className="discret">Page {pageCourante} sur {nbPages}</span>
+            <button className="secondaire" disabled={pageCourante === nbPages} onClick={() => setPage(pageCourante + 1)}>Suivante</button>
+          </div>
+        )}
       </div>
     </div>
   );

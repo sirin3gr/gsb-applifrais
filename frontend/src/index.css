@@ -140,3 +140,8 @@ select:focus, input:focus { outline: none; border-color: var(--cerise); box-shad
 .carte-nouvelle form { display: grid; gap: 12px; margin-top: 12px; }
 .carte-nouvelle label { font-weight: 600; }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* (AJOUT) pagination de la liste des fiches : boutons Précédent / Suivante sous le tableau */
+.pagination { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 14px; border-top: 1px solid var(--bord); }
+button:disabled { opacity: 0.45; cursor: default; }   /* bouton grisé : première ou dernière page */
+button.secondaire:disabled:hover { background: #fff; }
