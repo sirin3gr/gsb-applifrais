@@ -32,5 +32,16 @@ export const anneesProposees = () => {
   return [a - 2, a - 1, a];   // 2 ans en arrière et l'année en cours : une note de frais ne se crée pas dans le futur
 };
 
+// (AJOUT) les dates qu'on peut choisir pour une dépense d'une fiche : du 1er du mois jusqu'au dernier jour,
+//   sans dépasser aujourd'hui (pas de dépense dans le futur). Sert aux attributs min et max d'un champ date.
+//   new Date(année, mois, 0) donne le dernier jour du mois précédent le numéro donné : ici, celui du mois de la fiche.
+export function bornesDate(mois) {
+  const [annee, numero] = mois.split("-").map(Number);
+  const dernierJour = String(new Date(annee, numero, 0).getDate()).padStart(2, "0");
+  const finDuMois = `${mois}-${dernierJour}`;
+  const aujourdhui = new Date().toLocaleDateString("fr-CA");   // « aaaa-mm-jj », comme la valeur d'un champ date
+  return { min: `${mois}-01`, max: aujourdhui < finDuMois ? aujourdhui : finDuMois };
+}
+
 // (AJOUT) « 2026-06 » (format de la base) devient « 06-2026 » (format MM-AAAA affiché à l'écran, et saisi dans la recherche)
 export const moisAffiche = (m) => (m ? `${m.slice(5)}-${m.slice(0, 4)}` : "");

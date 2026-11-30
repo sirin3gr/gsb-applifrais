@@ -20,7 +20,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { FichesAPI, getVisiteur } from "../services/api";
-import { ETAT, euro, jourMois, dateHeure, moisAffiche } from "../utils/format";
+import { ETAT, euro, jourMois, dateHeure, moisAffiche, bornesDate } from "../utils/format";
 import ScanRecu from "./ScanRecu";
 
 // (AJOUT) Les 4 champs de quantité de la maquette, dans l'ordre de la maquette (km, repas, nuitée, étape).
@@ -118,6 +118,7 @@ export default function Detail() {
   // (GUIDE 6.s) total estimé des forfaits = somme quantité × tarif, recalculé à chaque frappe (valeur dérivée, pas un état)
   const estimation = CHAMPS_FORFAIT.reduce((s, c) => s + Number(forfait[c.code] || 0) * BAREME[c.code], 0);
 
+  const dates = bornesDate(fiche.mois);   // (AJOUT) le champ date n'accepte que le mois de la fiche, jusqu'à aujourd'hui (l'API revérifie)
   const position = ORDRE.indexOf(fiche.etat);   // (AJOUT) où en est la fiche dans la frise
 
   return (
@@ -202,7 +203,7 @@ export default function Detail() {
               <input placeholder="Libellé" value={ligne.libelle} onChange={(e) => setLigne({ ...ligne, libelle: e.target.value })} required />
               <div className="deux">
                 <input type="number" step="0.01" placeholder="Montant" value={ligne.montant} onChange={(e) => setLigne({ ...ligne, montant: e.target.value })} required />
-                <input type="date" value={ligne.date} onChange={(e) => setLigne({ ...ligne, date: e.target.value })} required />
+                <input type="date" min={dates.min} max={dates.max} value={ligne.date} onChange={(e) => setLigne({ ...ligne, date: e.target.value })} required />
               </div>
               <div className="boutons">
                 <button>Ajouter</button>
@@ -242,7 +243,7 @@ export default function Detail() {
       {/* (GUIDE) écran 5, rendu comme enfant de Detail ; après « Confirmer » on recharge la fiche et on referme */}
       {modifiable && scan && (
         <div style={{ marginTop: "1.5rem" }}>
-          <ScanRecu ficheId={id} onConfirme={() => { setScan(false); setInfo(null); charger(); }} />
+          <ScanRecu ficheId={id} mois={fiche.mois} onConfirme={() => { setScan(false); setInfo(null); charger(); }} />
         </div>
       )}
     </div>

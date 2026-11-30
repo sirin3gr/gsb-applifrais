@@ -10,14 +10,16 @@
 // ===========================================================================
 import { useState } from "react";
 import { FichesAPI } from "../services/api";
+import { bornesDate } from "../utils/format";
 
 // (AJOUT) Seuil de confiance : au-dessus, on affiche « ✓ lecture fiable » (vert) ; en dessous ou si
 //   aucun montant n'a été lu, « ⚠ à vérifier » (orange). Le guide dit « vert = sûr, orange = à vérifier »
 //   sans donner de chiffre : 70 sur 100 est notre choix (tesseract renvoie une confiance de 0 à 100, 7.2).
 const SEUIL_CONFIANCE = 70;
 
-// props : ficheId = la fiche concernée ; onConfirme() = « recharge la fiche » (fournie par Detail)
-export default function ScanRecu({ ficheId, onConfirme }) {
+// props : ficheId = la fiche concernée ; mois = son mois (« aaaa-mm »), pour limiter la date ; onConfirme() = « recharge la fiche » (fournie par Detail)
+export default function ScanRecu({ ficheId, mois, onConfirme }) {
+  const dates = bornesDate(mois);                 // (AJOUT) même règle que le formulaire manuel : dans le mois de la fiche, pas dans le futur
   const [apercu, setApercu] = useState(null);         // l'URL locale de la photo choisie (colonne de gauche)
   const [analyse, setAnalyse] = useState(false);      // true pendant l'OCR (le 1er appel est lent, guide 7.6)
   const [confiance, setConfiance] = useState(null);   // 0-100 renvoyé par l'API
@@ -85,7 +87,7 @@ export default function ScanRecu({ ficheId, onConfirme }) {
                   : <span className="puce alerte">à vérifier</span>}
               </label>
               <label>Date :
-                <input type="date" required value={champs.date}
+                <input type="date" required min={dates.min} max={dates.max} value={champs.date}
                        onChange={(e) => setChamps({ ...champs, date: e.target.value })} />
                 {champs.date ? <span className="puce ok">lecture fiable</span> : <span className="puce alerte">à vérifier</span>}
               </label>

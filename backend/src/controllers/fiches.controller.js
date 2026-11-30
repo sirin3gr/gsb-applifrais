@@ -6,6 +6,7 @@
 // est-ce SA fiche ? (403, anti-IDOR)  
 // l'état permet-il l'action ? (409)
 //  La sécurité est TOUJOURS décidée côté serveur, jamais par le front.
+// (AJOUT) ajouterLigne contrôle aussi la date de la dépense : dans le mois de la fiche, et jamais dans le futur.
 // AJOUT saisirForfait et valider : le guide appelle ces routes (écrans 3 et comptable) mais ne donne pas leur code.
 // (AJOUT) payer et rembourser : le comptable met la fiche en paiement (VA → MP) puis la rembourse (MP → RB).
 //   Le guide décrit ce cycle (chapitre 4) mais ne donne pas ces deux actions ; l'écran du comptable en a besoin.
@@ -67,6 +68,14 @@ exports.ajouterLigne = asyncHandler(async (req, res) => {
   if (!fiche) throw new AppError("Fiche introuvable", 404);
   if (String(fiche.visiteur) !== req.user.id) throw new AppError("Accès refusé", 403);   // ② propriété
   if (fiche.etat !== "CR") throw new AppError("Fiche non modifiable", 409);               // ③ état
+  // (AJOUT) ④ la date : une dépense appartient au mois de sa fiche et ne peut pas être datée dans le futur.
+  //   toISOString() donne « aaaa-mm-jjT... » : les 7 premiers caractères sont le mois, les 10 premiers le jour.
+  //   « fr-CA » écrit la date du jour sous la forme aaaa-mm-jj, et on la prend à l'heure de la France.
+  const jour = ligne.date.toISOString().slice(0, 10);
+  const aujourdhui = new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
+  if (jour.slice(0, 7) !== fiche.mois)
+    throw new AppError(`La date doit être dans le mois de la fiche (${fiche.mois.slice(5)}-${fiche.mois.slice(0, 4)})`, 400);
+  if (jour > aujourdhui) throw new AppError("Une dépense ne peut pas être datée dans le futur", 400);
   fiche.lignesHorsForfait.push(ligne);
   await fiche.save();
   res.status(201).json(fiche);
