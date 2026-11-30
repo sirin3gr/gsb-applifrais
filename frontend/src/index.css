@@ -146,6 +146,7 @@ select:focus, input:focus { outline: none; border-color: var(--cerise); box-shad
 button:disabled { opacity: 0.45; cursor: default; }   /* bouton grisé : première ou dernière page */
 button.secondaire:disabled:hover { background: #fff; }
 .filtre .export { margin-left: auto; }   /* (AJOUT) bouton Exporter en CSV : poussé à droite de la ligne de filtres */
+.filtre input.recherche-visiteur { width: 240px; }   /* (AJOUT) le champ visiteur est plus court que la recherche par date */
 
 /* (AJOUT) page Statistiques : graphique en barres dessiné en CSS (pas de bibliothèque) */
 .barres { display: flex; gap: 8px; height: 240px; }

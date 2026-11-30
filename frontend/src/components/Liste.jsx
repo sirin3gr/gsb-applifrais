@@ -10,6 +10,7 @@
 //   pour compléter le cycle CR→CL→VA→MP→RB.
 // (AJOUT) Pagination : le tableau n'affiche que 6 fiches à la fois, avec « Précédent » / « Suivante » en dessous.
 // (AJOUT) Filtre par état et choix du tri (mois ou total) à côté de la recherche par date.
+// (AJOUT) Recherche d'un visiteur par son nom ou son prénom (comptable seulement), combinée aux autres filtres.
 // (AJOUT) Bouton « Exporter en CSV » : télécharge un fichier Excel avec les fiches affichées (filtre et tri compris).
 // ===========================================================================
 import { useEffect, useState } from "react";
@@ -19,6 +20,10 @@ import { telechargerCsv } from "../utils/csv";   // (AJOUT) fabrique et téléch
 import { ETAT, euro, moisAffiche } from "../utils/format";   // (CHANGÉ) ETAT déplacé dans utils/format.js (partagé avec Detail) ; euro() = « 74,30 € » comme la maquette
 
 const PAR_PAGE = 6;   // (AJOUT) nombre de fiches affichées par page
+
+// (AJOUT) pour comparer des noms sans se soucier des majuscules ni des accents : « Éric » et « eric » deviennent « eric »
+//   normalize("NFD") sépare la lettre de son accent, puis on supprime les accents.
+const simplifier = (texte) => String(texte ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 // (AJOUT) les façons de trier : chaque entrée est une fonction de comparaison pour .sort()
 //   (résultat négatif : a avant b ; positif : b avant a). « aaaa-mm » se trie bien comme du texte.
@@ -35,6 +40,7 @@ export default function Liste() {
   const [recherche, setRecherche] = useState("");   // (AJOUT) ce que Sirine tape : « MM-AAAA » ou « JJ-MM-AAAA »
   const [page, setPage] = useState(1);              // (AJOUT) numéro de la page affichée
   const [etatFiltre, setEtatFiltre] = useState("");  // (AJOUT) « CR », « CL »... ou vide = tous les états
+  const [nomVisiteur, setNomVisiteur] = useState("");   // (AJOUT) texte tapé dans « Rechercher un visiteur » (comptable)
   const [tri, setTri] = useState("mois-desc");       // (AJOUT) clé de TRIS : par défaut, les mois récents en premier
 
   function charger() {
@@ -67,7 +73,10 @@ export default function Liste() {
     f.lignesHorsForfait?.some((l) => l.date?.slice(0, 10) === jour) ||
     f.historiqueEtats?.some((h) => h.date?.slice(0, 10) === jour);
   const dateValide = Boolean(mMois || mJour);
+  const nomCherche = simplifier(nomVisiteur.trim());
   const affichees = fiches.filter((f) => {
+    // (AJOUT) le nom tapé doit se trouver dans « prénom nom » du visiteur de la fiche
+    if (nomCherche && !simplifier(`${f.visiteur?.prenom} ${f.visiteur?.nom}`).includes(nomCherche)) return false;
     if (etatFiltre && f.etat !== etatFiltre) return false;   // (AJOUT) l'état choisi dans la liste déroulante
     if (mMois) return f.mois === `${mMois[2]}-${mMois[1]}`;
     if (mJour) return f.mois === jour.slice(0, 7) && aCeJour(f);
@@ -118,6 +127,10 @@ export default function Liste() {
         <input id="recherche-date" placeholder="Rechercher par date" maxLength={10} autoComplete="off" value={recherche} onChange={(e) => { setRecherche(e.target.value); setPage(1); }} />
         {recherche && <button className="lien" onClick={() => { setRecherche(""); setPage(1); }}>Effacer</button>}
         {recherche && !dateValide && <span className="aide-filtre">Format attendu : 06-2026 ou 15-06-2026</span>}
+        {/* (AJOUT) recherche d'un visiteur : réservée au comptable, un visiteur ne voit que ses fiches */}
+        {role === "comptable" && (
+          <input className="recherche-visiteur" aria-label="Rechercher un visiteur" placeholder="Rechercher un visiteur" autoComplete="off" value={nomVisiteur} onChange={(e) => { setNomVisiteur(e.target.value); setPage(1); }} />
+        )}
         {/* (AJOUT) deux listes déroulantes : filtre par état et tri. Changer l'une ramène à la page 1. */}
         <select aria-label="Filtrer par état" value={etatFiltre} onChange={(e) => { setEtatFiltre(e.target.value); setPage(1); }}>
           <option value="">Tous les états</option>
@@ -157,7 +170,7 @@ export default function Liste() {
             ))}
           </tbody>
         </table>
-        {affichees.length === 0 && <div className="vide">Aucune fiche{dateValide ? " pour cette date" : ""}{etatFiltre ? " dans cet état" : ""}.</div>}
+        {affichees.length === 0 && <div className="vide">Aucune fiche{dateValide ? " pour cette date" : ""}{etatFiltre ? " dans cet état" : ""}{nomCherche ? " pour ce visiteur" : ""}.</div>}
         {/* (AJOUT) boutons de page : affichés seulement s'il y a plus d'une page */}
         {nbPages > 1 && (
           <div className="pagination">
