@@ -13,6 +13,7 @@ import Login from "./components/Login";
 import Liste from "./components/Liste";
 import Detail from "./components/Detail";
 import NouvelleFiche from "./components/NouvelleFiche";   // (AJOUT) page du lien « Nouvelle fiche »
+import Statistiques from "./components/Statistiques";       // (AJOUT) page du lien « Statistiques »
 import "./index.css";
 
 // garde : pas de jeton → on renvoie au login (confort ; la vraie sécurité reste l'API qui répond 401)
@@ -36,6 +37,7 @@ createRoot(document.getElementById("root")).render(
       <Route element={<Privee><Layout /></Privee>}>
         <Route path="/" element={<Liste />} />
         <Route path="/nouvelle" element={<NouvelleFiche />} />
+        <Route path="/statistiques" element={<Statistiques />} />
         <Route path="/fiches/:id" element={<Detail />} />
       </Route>
       <Route path="*" element={<NotFound />} />

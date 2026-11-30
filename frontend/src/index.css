@@ -145,3 +145,18 @@ select:focus, input:focus { outline: none; border-color: var(--cerise); box-shad
 .pagination { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 14px; border-top: 1px solid var(--bord); }
 button:disabled { opacity: 0.45; cursor: default; }   /* bouton grisé : première ou dernière page */
 button.secondaire:disabled:hover { background: #fff; }
+
+/* (AJOUT) page Statistiques : graphique en barres dessiné en CSS (pas de bibliothèque) */
+.barres { display: flex; gap: 8px; height: 240px; }
+.barre-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.barre-valeur { height: 16px; font-size: 11px; color: var(--discret); white-space: nowrap; }
+.barre-zone { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.barre { width: 70%; min-height: 2px; background: var(--cerise); border-radius: 4px 4px 0 0; }
+.barre-mois { font-size: 12px; color: var(--discret); }
+.ligne-stat { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.ligne-stat-nom { width: 190px; flex: none; }
+.ligne-stat-piste { flex: 1; height: 14px; background: #f4eaeb; border-radius: 999px; overflow: hidden; }
+.ligne-stat-barre { height: 100%; background: var(--cerise); border-radius: 999px; }
+.ligne-stat b { width: 100px; flex: none; text-align: right; }
+.etats-liste { display: flex; flex-wrap: wrap; gap: 24px; }
+

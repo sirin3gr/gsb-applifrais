@@ -12,6 +12,7 @@
 //   (FormData), le navigateur doit fabriquer lui-même l'en-tête multipart (avec sa « frontière ») ; si on
 //   forçait « application/json », l'API ne recevrait pas le fichier (req.file vide).
 // (AJOUT) Nouvelles fonctions de FichesAPI : saisirForfait, analyser, justificatif, payer, rembourser.
+// (AJOUT) StatsAPI : appelle la route GET /stats/par-type (comptable) pour la page Statistiques.
 //   Le guide ne les écrit pas, mais ses maquettes (écrans 3 et 5) appellent ces routes.
 // (À SAVOIR) localStorage est lisible par du JavaScript injecté (faille XSS) : c'est
 //   le compromis du guide ; la vraie sécurité reste l'API qui revérifie le jeton.
@@ -72,4 +73,9 @@ export const FichesAPI = {
     http(`/fiches/${id}/justificatif?cle=${encodeURIComponent(cle)}`),
   payer:        (id)        => http(`/fiches/${id}/payer`, { method: "PUT" }),   // VA → MP (comptable)
   rembourser:   (id)        => http(`/fiches/${id}/rembourser`, { method: "PUT" }), // MP → RB (comptable)
+};
+
+// (AJOUT) statistiques : une fonction = une route, comme pour FichesAPI
+export const StatsAPI = {
+  parType: () => http("/stats/par-type"),   // total remboursé par type de frais (réservé au comptable)
 };

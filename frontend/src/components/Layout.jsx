@@ -19,6 +19,8 @@ export default function Layout() {
             `end` : sans lui, « / » serait surligné sur toutes les pages. */}
         <NavLink to="/" end className="lien-menu">{v?.role === "comptable" ? "Toutes les fiches" : "Mes fiches"}</NavLink>
         {v?.role === "visiteur" && <NavLink to="/nouvelle" className="lien-menu">Nouvelle fiche</NavLink>}
+        {/* (AJOUT) « Statistiques » : visible pour les deux rôles (chacun y voit les chiffres qu'il a le droit de voir) */}
+        <NavLink to="/statistiques" className="lien-menu">Statistiques</NavLink>
         <div className="profil">
           <b>{v?.prenom} {v?.nom}</b>
           <span>{v?.role}</span>
