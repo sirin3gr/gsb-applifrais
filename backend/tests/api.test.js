@@ -89,6 +89,19 @@ describe("Vie d'une fiche, de la création au remboursement", () => {
     assert.equal(res.body.total, 142);
   });
 
+  it("refuse une dépense datée hors du mois de la fiche (400)", async () => {
+    const res = await api("post", `/fiches/${fiche._id}/lignes`, denis).send({ date: "2026-06-10", libelle: "Taxi", montant: 20 });
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /mois de la fiche/);
+  });
+
+  it("refuse une dépense datée dans le futur (400)", async () => {
+    const futur = await api("post", "/fiches", denis).send({ mois: "2099-01" });
+    const res = await api("post", `/fiches/${futur.body._id}/lignes`, denis).send({ date: "2099-01-10", libelle: "Taxi", montant: 20 });
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /futur/);
+  });
+
   it("un autre visiteur ne peut ni lire ni clôturer cette fiche (403)", async () => {
     assert.equal((await api("get", `/fiches/${fiche._id}`, sylvain)).status, 403);
     assert.equal((await api("put", `/fiches/${fiche._id}/cloturer`, sylvain)).status, 403);
