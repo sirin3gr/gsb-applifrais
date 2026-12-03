@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant V as Visiteur
+    participant F as Front React
+    participant A as API Express
+    participant S3 as Backblaze B2 (S3)
+    participant DB as MongoDB
+
+    V->>F: choisit la photo d'un reçu
+    F->>A: POST /fiches/:id/analyse (image)
+    A->>A: vérifie que c'est bien une image (5 Mo maximum)
+    A->>S3: dépose la photo sous un nom aléatoire
+    A->>A: OCR : lit le montant et la date sur la photo
+    A-->>F: proposition : montant, date, clé du reçu, indice de confiance
+    F-->>V: formulaire pré-rempli, à vérifier
+    V->>F: corrige si besoin, ajoute le libellé, confirme
+    F->>A: POST /fiches/:id/lignes
+    A->>A: contrôles : sa fiche, état Créée, date dans le mois, pas dans le futur
+    A->>DB: enregistre la dépense
+    A-->>F: la fiche à jour avec son nouveau total
+    F-->>V: affiche la ligne et le total recalculé

@@ -1,0 +1,21 @@
+flowchart TD
+    MAIN["main.jsx<br/>routeur + garde « Privee »"]
+    MAIN --> LOGIN["/login<br/>Login.jsx"]
+    MAIN --> GARDE{"Garde Privee<br/>jeton présent ?"}
+    GARDE -- non --> LOGIN
+    GARDE -- oui --> LAYOUT["Layout.jsx<br/>menu à gauche + profil + déconnexion"]
+    LAYOUT --> LISTE["/<br/>Liste.jsx<br/>Mes fiches ou Toutes les fiches"]
+    LAYOUT --> NOUV["/nouvelle<br/>NouvelleFiche.jsx<br/>(visiteur)"]
+    LAYOUT --> STATS["/statistiques<br/>Statistiques.jsx"]
+    LAYOUT --> DETAIL["/fiches/:id<br/>Detail.jsx"]
+    DETAIL --> SCAN["ScanRecu.jsx<br/>scan d'un reçu"]
+    MAIN --> NF["autre adresse<br/>page 404"]
+
+    API["services/api.js<br/>tous les appels à l'API<br/>+ jeton + gestion des erreurs"]
+    FMT["utils/format.js<br/>euros, dates, bornes de date"]
+    CSV["utils/csv.js<br/>export CSV"]
+    LISTE -.-> API
+    DETAIL -.-> API
+    STATS -.-> API
+    LISTE -.-> FMT
+    LISTE -.-> CSV

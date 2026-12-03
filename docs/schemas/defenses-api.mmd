@@ -1,0 +1,17 @@
+flowchart TB
+    A(["Demande reçue"]) --> B("1. Jeton valide ?")
+    B --> C("2. Bon rôle pour cette route ?")
+    C --> D("3. Données valides ? (Zod)")
+    D --> E("4. Identifiant bien formé ?")
+    E --> F("5. La fiche existe ?")
+    F --> G("6. C'est bien sa fiche ?")
+    G --> H("7. État et dates permis ?")
+    H --> OK(["Action enregistrée"])
+
+    B -.->|non| X1["401 non connecté"]
+    C -.->|non| X2["403 droits insuffisants"]
+    D -.->|non| X3["400 données invalides"]
+    E -.->|non| X4["400 identifiant invalide"]
+    F -.->|non| X5["404 introuvable"]
+    G -.->|non| X6["403 accès refusé"]
+    H -.->|non| X7["409 ou 400 action impossible"]

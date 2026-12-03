@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant U as Utilisateur
+    participant F as Front React
+    participant A as API Express
+    participant DB as MongoDB
+
+    U->>F: saisit email et mot de passe
+    F->>A: POST /auth/login
+    A->>A: Zod vérifie que ce sont bien des chaînes de texte
+    A->>DB: cherche le visiteur par son email
+    DB-->>A: le visiteur et l'empreinte de son mot de passe
+    A->>A: bcrypt compare le mot de passe à l'empreinte
+    alt identifiants corrects
+        A-->>F: jeton signé (8 h) + nom et rôle
+        F->>F: range le jeton dans le navigateur (localStorage)
+        F-->>U: affiche la liste des fiches
+    else identifiants faux
+        A-->>F: 401 Identifiants invalides (même message dans tous les cas)
+        F-->>U: affiche l'erreur
+    end

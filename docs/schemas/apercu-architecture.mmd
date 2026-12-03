@@ -1,0 +1,5 @@
+flowchart LR
+    U(["Visiteur<br/>ou comptable"]) --> F["Front React<br/>(Netlify)<br/>ce qu'on voit"]
+    F -->|"HTTPS + JSON<br/>jeton JWT"| A["API Express<br/>(Render)<br/>règles et sécurité"]
+    A --> D[("MongoDB Atlas<br/>fiches, visiteurs")]
+    A --> S[("Backblaze B2<br/>reçus privés")]

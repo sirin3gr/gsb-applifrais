@@ -1,75 +1,89 @@
 # GSB AppliFrais
 
-Application de gestion des frais des visiteurs médicaux de GSB : le visiteur saisit sa fiche de frais du mois et la clôture, le comptable la contrôle, la valide puis la met en paiement.
+**Application web de gestion des frais des visiteurs médicaux du laboratoire GSB.** Le visiteur saisit sa fiche de frais du mois et la clôture ; le comptable la contrôle, décide pour chaque dépense, puis la met en paiement jusqu'au remboursement.
 
-Projet réalisé pour le BTS SIO option SLAM. Front en React, API en Express, base MongoDB Atlas, reçus stockés sur S3 (Backblaze B2).
+Projet réalisé pour le BTS SIO option SLAM. Front React, API Express, base MongoDB Atlas, reçus stockés sur S3 (Backblaze B2).
 
-**Documentation complète** (schémas, fonctionnement, guide pas à pas, démonstration) : [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md), aussi disponible en [PDF](docs/DOCUMENTATION.pdf).
+![Écran de la fiche d'un visiteur](docs/images/11-v-fiche-creee.png)
+
+## Par où commencer ?
+
+| Je suis… | Je lis | Pour… |
+|---|---|---|
+| **Visiteur** ou je veux voir la saisie | [**Guide du visiteur**](docs/guide-visiteur.md) | créer une fiche, scanner un reçu, la clôturer |
+| **Comptable** ou je veux voir le contrôle | [**Guide du comptable**](docs/guide-comptable.md) | valider, refuser, reporter, rembourser |
+| **Développeur** ou membre du jury | [**Documentation technique**](docs/documentation-technique.md) | architecture, base, API, sécurité, installation |
+| Pressé | [**Démonstration en 5 minutes**](docs/demonstration.md) | tester l'application de bout en bout |
+| Je préfère regarder | [**Vidéo de présentation**](docs/video/presentation-gsb-applifrais.mp4) (7 min, sous-titrée) | voir l'application fonctionner |
+
+> 💡 Sur GitHub, un clic ouvre la page dans le même onglet. Pour garder cette page ouverte, **Ctrl + clic** (ou clic molette) ouvre le lien dans un nouvel onglet.
+
+**Essayer en ligne** : https://gsb-applifrais.netlify.app/login (la première ouverture peut prendre une minute : l'hébergement gratuit se réveille). Il n'y a pas d'inscription : utiliser un compte de test (mot de passe `Test1234`) : `denis.bunisset@gsb.fr` (visiteur) ou `sylvie.lacombe@gsb.fr` (comptable).
+
+---
+
+## Le principe en trois images
+
+### 1. Une fiche par visiteur et par mois, qui suit 5 étapes
+
+![Les 5 états d'une fiche : Créée, Clôturée, Validée, Mise en paiement, Remboursée](docs/schemas/cycle-horizontal.png)
+
+Le visiteur s'occupe des deux premières étapes, le comptable des trois suivantes.
+
+### 2. Deux rôles, deux écrans
+
+| Le visiteur saisit | Le comptable contrôle |
+|---|---|
+| ![Fiche du visiteur](docs/images/11-v-fiche-creee.png) | ![Fiche à contrôler par le comptable](docs/images/22-c-fiche-a-decider.png) |
+| Forfaits (km, repas, nuitées), dépenses hors forfait, scan de reçu, clôture. [Voir le guide](docs/guide-visiteur.md) | Pour chaque dépense : valider, refuser (avec motif) ou reporter, puis faire avancer la fiche. [Voir le guide](docs/guide-comptable.md) |
+
+### 3. Trois blocs qui se parlent
+
+![Architecture : navigateur, front React, API Express, MongoDB et stockage des reçus](docs/schemas/apercu-architecture.png)
+
+Le front n'a **aucun pouvoir** : il affiche et il demande. Toutes les décisions (qui a le droit de faire quoi, quelle action est permise) sont prises par l'API. [Détail dans la documentation technique](docs/documentation-technique.md#1-vue-densemble-de-larchitecture).
+
+---
 
 ## Fonctionnalités
 
-Pour le visiteur :
-- créer sa fiche du mois, saisir ses frais forfaitisés (km, repas, nuitées, étapes) et ses dépenses hors forfait
-- scanner un reçu : la lecture (OCR) propose le montant et la date, c'est le visiteur qui confirme
-- clôturer sa fiche
+**Pour le visiteur** : créer sa fiche du mois, saisir ses frais forfaitisés (km, repas, nuitées, étapes) et ses dépenses hors forfait, **scanner un reçu** (la lecture automatique propose le montant et la date, c'est le visiteur qui confirme), clôturer sa fiche.
 
-Pour le comptable :
-- valider une fiche, la mettre en paiement puis la marquer remboursée
-- décider pour chaque dépense hors forfait : valider, refuser (avec un motif) ou reporter
-- clôturer d'un coup toutes les fiches en retard (campagne de fin de mois, uniquement pour les mois passés)
-- rechercher les fiches d'un visiteur par son nom
-- exporter la liste en CSV
-- consulter la page Statistiques : totaux, graphique sur 12 mois, répartition par type de frais, classement des visiteurs, montant par état
+**Pour le comptable** : valider une fiche, la mettre en paiement puis la marquer remboursée ; décider pour chaque dépense (valider, refuser avec motif, reporter au mois suivant) ; **clôturer d'un coup les fiches en retard** (campagne, uniquement pour les mois passés) ; rechercher par visiteur ; exporter en CSV ; consulter les statistiques.
 
-Pour tout le monde : liste des fiches avec pagination, filtre par état, filtre par date et tri.
+**Pour tout le monde** : liste avec pagination, filtre par état, recherche par date et tri.
 
-Règles sur les dépenses hors forfait :
-- une dépense doit être datée dans le mois de la fiche
-- une dépense ne peut pas être datée dans le futur
-- elle est refusée par l'API (message d'erreur clair), et le champ date du formulaire est limité en conséquence
+**Règles sur les dépenses hors forfait** : la date doit être dans le mois de la fiche et ne peut pas être dans le futur (contrôlé par l'API, et le champ date du formulaire est limité en conséquence).
 
-## Lancer le projet
+## Technologies
 
-1. Copier le modèle de configuration puis le remplir (URI Atlas, secret JWT, clés S3) :
-   `Copy-Item backend\.env.example backend\.env`
-2. Installer les dépendances :
-   `npm install` (à la racine, pour `concurrently`), `npm --prefix backend install`, `npm --prefix frontend install`
-3. Remplir la base avec le jeu de test : `npm --prefix backend run seed`
-   (attention : le seed vide les fiches, les visiteurs et les types de frais de la base indiquée dans `.env`, puis il faut se reconnecter)
-4. Tout démarrer : `npm run dev`, puis ouvrir http://localhost:5173
+React + Vite · Node.js + Express 5 · MongoDB Atlas (Mongoose) · Zod · JWT + bcrypt · helmet, CORS, limitation des connexions · tesseract.js (lecture des reçus) · Backblaze B2 (S3) · tests node:test + supertest · hébergé sur Netlify (front) et Render (API). [Le rôle de chaque brique](docs/documentation-technique.md#2-les-technologies-et-leur-rôle).
 
-Comptes de test (mot de passe `Test1234`) :
-- visiteurs : `denis.bunisset@gsb.fr`, `sylvain.cottet@gsb.fr`, `louis.tusseau@gsb.fr`
-- comptable : `sylvie.lacombe@gsb.fr`
+## Sécurité en bref
+
+Rôles `visiteur` / `comptable` vérifiés côté serveur, contrôle de propriété (un visiteur ne lit pas la fiche d'un autre), mots de passe hachés, jeton signé valable 8 h, entrées validées, reçus dans un espace privé avec liens signés de 5 minutes. [Détail](docs/documentation-technique.md#9-la-sécurité).
+
+## Lancer le projet en local
+
+1. Copier le modèle de configuration puis le remplir (URI Atlas, secret JWT, clés S3) : `Copy-Item backend\.env.example backend\.env`, et créer `frontend/.env` avec `VITE_API_URL=http://localhost:3000/api/v1`.
+2. Installer les dépendances : `npm install` (à la racine), `npm --prefix backend install`, `npm --prefix frontend install`.
+3. Remplir la base avec le jeu de test : `npm --prefix backend run seed` (attention : le seed vide les collections de la base indiquée dans `.env`).
+4. Tout démarrer : `npm run dev`, puis ouvrir http://localhost:5173.
+
+Le pas à pas détaillé (avec dépannage) est dans [la documentation technique](docs/documentation-technique.md#10-guide-pas-à-pas--installer-et-lancer).
 
 ## Tests
 
-Depuis le dossier `backend` : `npm test`
-
-Les tests utilisent une base MongoDB temporaire en mémoire (mongodb-memory-server), donc la vraie base n'est pas touchée. Ils vérifient la connexion et les droits, la vie d'une fiche (total calculé avec le barème), les règles de date, la décision du comptable sur une dépense et la campagne de clôture.
-
-## Architecture
-
-React (5173) → API Express `/api/v1` (3000) → MongoDB Atlas (données) + bucket S3 privé (reçus)
-
-- Rôles `visiteur` / `comptable` vérifiés côté serveur (`requireRole`), contrôle de propriété pour qu'un visiteur ne lise pas la fiche d'un autre.
-- Mots de passe hachés (bcrypt), jeton JWT signé (8 h), limitation des tentatives de connexion.
-- Entrées validées avec Zod, en-têtes de sécurité (helmet), CORS en liste blanche.
-- Reçus : OCR (tesseract.js), stockage S3 privé, liens signés de 5 minutes.
-- Le total d'une fiche n'est pas stocké : il est recalculé par l'API à partir du barème (`config/bareme.js`) et ne compte pas les dépenses refusées.
+Depuis le dossier `backend` : `npm test`. 24 tests, sur une base MongoDB temporaire en mémoire : la vraie base n'est pas touchée. Ils vérifient la connexion et les droits, la vie d'une fiche (total calculé avec le barème), les règles de date, la décision du comptable sur une dépense et la campagne de clôture.
 
 ## Structure
 
 ```
 backend/src : config, models, controllers, routes, middlewares, services, utils
 backend/tests : tests automatiques de l'API
-docs : documentation complète (DOCUMENTATION.md et PDF)
 frontend/src : main.jsx, services/api.js, components (Login, Layout, Liste, Detail, ScanRecu, Statistiques), utils
+docs : guides, documentation technique, démonstration, images, schémas, vidéo
 ```
-
-## Déploiement
-
-Front sur Netlify, API sur Render, base sur MongoDB Atlas. Les secrets (URI, clés) sont dans les variables d'environnement des hébergeurs et dans `backend/.env`, qui n'est pas versionné.
 
 ## Remarque
 

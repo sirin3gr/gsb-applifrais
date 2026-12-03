@@ -1,0 +1,12 @@
+flowchart TD
+    L["Dépense hors forfait<br/>d'une fiche clôturée"] --> D{"Décision du comptable"}
+    D -- Valider --> V["Statut VALIDEE<br/>comptée dans le total"]
+    D -- Refuser --> M{"Motif saisi ?"}
+    M -- non --> E["400<br/>un motif est obligatoire"]
+    M -- oui --> R["Statut REFUSEE + motif<br/>retirée du total<br/>visible par le visiteur"]
+    D -- Reporter --> S{"Fiche du mois suivant<br/>du même visiteur ?"}
+    S -- "n'existe pas" --> C["Création de la fiche<br/>du mois suivant (Créée)"]
+    S -- "existe, état Créée" --> T["La dépense est ajoutée<br/>à cette fiche"]
+    S -- "existe, déjà clôturée" --> X["409<br/>report impossible,<br/>la dépense reste en place"]
+    C --> T
+    T --> U["La dépense est retirée<br/>de la fiche d'origine"]

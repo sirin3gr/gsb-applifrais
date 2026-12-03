@@ -1,0 +1,48 @@
+erDiagram
+    VISITEUR ||--o{ FICHE : "possède"
+    FICHE ||--o{ LIGNE_FORFAIT : "contient"
+    FICHE ||--o{ LIGNE_HORS_FORFAIT : "contient"
+    FICHE ||--|{ EVENEMENT_ETAT : "historise"
+    TYPE_FRAIS ||--o{ LIGNE_FORFAIT : "donne le tarif"
+
+    VISITEUR {
+        ObjectId _id PK
+        string nom
+        string prenom
+        string email "unique, en minuscules"
+        string motDePasseHash "bcrypt, jamais le mot de passe"
+        string role "visiteur ou comptable"
+        string ville
+    }
+    FICHE {
+        ObjectId _id PK
+        ObjectId visiteur FK
+        string mois "format aaaa-mm"
+        string etat "CR, CL, VA, MP ou RB"
+        number total "calculé, jamais stocké"
+    }
+    LIGNE_FORFAIT {
+        string codeType "KM, EF, NUI ou REP"
+        number quantite
+    }
+    LIGNE_HORS_FORFAIT {
+        ObjectId _id PK
+        date date
+        string libelle
+        number montant
+        string justificatif "clé du reçu dans S3"
+        string statut "EN_ATTENTE, VALIDEE ou REFUSEE"
+        string motifRefus "obligatoire si refusée"
+    }
+    EVENEMENT_ETAT {
+        string etat
+        ObjectId par FK
+        date date
+    }
+    TYPE_FRAIS {
+        string code PK
+        string libelle
+        number montant
+        string unite
+        boolean actif
+    }

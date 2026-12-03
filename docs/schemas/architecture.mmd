@@ -1,0 +1,26 @@
+flowchart TB
+    U(["Utilisateur : visiteur ou comptable"])
+
+    subgraph FRONT["FRONT : React + Vite (Netlify, port 5173 en local)"]
+        direction LR
+        PAGES["Pages : connexion, liste,<br/>détail d'une fiche, statistiques"]
+        APIJS["services/api.js<br/>colle le jeton à chaque appel"]
+        PAGES --> APIJS
+    end
+
+    subgraph API["API : Node.js + Express 5 (Render, port 3000 en local)"]
+        direction LR
+        SEC["Sécurité<br/>helmet, CORS,<br/>limite de connexions"]
+        AUTH["requireAuth :<br/>jeton valide ?<br/>requireRole :<br/>bon rôle ?"]
+        VALID["Zod :<br/>données<br/>valides ?"]
+        CTRL["Contrôleurs :<br/>règles métier<br/>(fiches, auth,<br/>stats, OCR)"]
+        SEC --> AUTH --> VALID --> CTRL
+    end
+
+    DB[("MongoDB Atlas<br/>visiteurs, fiches, typesFrais")]
+    S3[("Backblaze B2 (S3)<br/>reçus, bucket privé")]
+
+    U -->|"navigateur"| FRONT
+    FRONT -->|"HTTPS + JSON<br/>Authorization : Bearer jeton"| API
+    CTRL -->|"Mongoose"| DB
+    CTRL -->|"dépôt du reçu<br/>lien signé de 5 min"| S3

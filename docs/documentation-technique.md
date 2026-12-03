@@ -1,105 +1,43 @@
-# GSB AppliFrais : documentation complète
+[← Accueil](../README.md) · [Guide du visiteur](guide-visiteur.md) · [Guide du comptable](guide-comptable.md) · **Documentation technique** · [Démonstration](demonstration.md)
 
-Cette documentation explique **à quoi sert l'application, comment elle est construite, comment elle fonctionne et comment la prendre en main pas à pas**. Elle est écrite pour être comprise sans connaître le code : les schémas s'affichent directement sur GitHub.
+# GSB AppliFrais : documentation technique
+
+Cette page explique **comment l'application est construite et pourquoi**. Elle s'adresse à un lecteur qui veut comprendre le code, l'installer ou le faire évoluer. Pour *utiliser* l'application, voir plutôt le [guide du visiteur](guide-visiteur.md) ou le [guide du comptable](guide-comptable.md).
 
 ## Sommaire
 
-1. [L'application en deux minutes](#1-lapplication-en-deux-minutes)
-2. [Vue d'ensemble de l'architecture](#2-vue-densemble-de-larchitecture)
-3. [Les technologies et leur rôle](#3-les-technologies-et-leur-rôle)
-4. [Le cycle de vie d'une fiche](#4-le-cycle-de-vie-dune-fiche)
-5. [La base de données](#5-la-base-de-données)
-6. [L'API : les routes et la façon dont elle se défend](#6-lapi--les-routes-et-la-façon-dont-elle-se-défend)
-7. [Les parcours en détail (schémas de séquence)](#7-les-parcours-en-détail)
-8. [Le front : pages et composants](#8-le-front--pages-et-composants)
-9. [Les règles métier](#9-les-règles-métier)
-10. [La sécurité](#10-la-sécurité)
-11. [Guide pas à pas : installer et lancer](#11-guide-pas-à-pas--installer-et-lancer)
-12. [Guide pas à pas : démonstration complète](#12-guide-pas-à-pas--démonstration-complète)
-13. [Les tests automatiques](#13-les-tests-automatiques)
-14. [Le déploiement](#14-le-déploiement)
-15. [Où trouver quoi dans le code](#15-où-trouver-quoi-dans-le-code)
-16. [Limites connues et pistes d'amélioration](#16-limites-connues-et-pistes-damélioration)
-17. [Dépannage](#17-dépannage)
-18. [Glossaire](#18-glossaire)
+1. [Architecture](#1-vue-densemble-de-larchitecture)
+2. [Technologies](#2-les-technologies-et-leur-rôle)
+3. [Cycle de vie d'une fiche](#3-le-cycle-de-vie-dune-fiche)
+4. [Base de données](#4-la-base-de-données)
+5. [API : routes et défenses](#5-lapi--les-routes-et-la-façon-dont-elle-se-défend)
+6. [Parcours en détail](#6-les-parcours-en-détail)
+7. [Le front](#7-le-front--pages-et-composants)
+8. [Règles métier](#8-les-règles-métier)
+9. [Sécurité](#9-la-sécurité)
+10. [Installer et lancer](#10-guide-pas-à-pas--installer-et-lancer)
+11. [Tests automatiques](#11-les-tests-automatiques)
+12. [Déploiement](#12-le-déploiement)
+13. [Où trouver quoi dans le code](#13-où-trouver-quoi-dans-le-code)
+14. [Limites connues](#14-limites-connues-et-pistes-damélioration)
+15. [Dépannage](#15-dépannage)
+16. [Glossaire](#16-glossaire)
 
 ---
 
-## 1. L'application en deux minutes
-
-**GSB** est un laboratoire pharmaceutique. Ses **visiteurs médicaux** se déplacent chez des médecins et avancent des frais : kilomètres, repas, nuits d'hôtel, péages, taxis… À la fin de chaque mois, ils doivent faire rembourser ces frais. **AppliFrais** remplace la fiche papier par une application web.
-
-Le principe : **une fiche de frais par visiteur et par mois**. Elle suit un parcours simple : le visiteur la remplit et la clôture, puis le comptable la contrôle, la valide, la met en paiement et la marque remboursée.
-
-### Les deux rôles
-
-| | Visiteur | Comptable |
-|---|---|---|
-| Voit | uniquement **ses** fiches | **toutes** les fiches |
-| Crée une fiche du mois | oui | non |
-| Saisit les frais (forfait et hors forfait) | oui, tant que la fiche est « Créée » | non |
-| Scanne un reçu (lecture automatique) | oui | non |
-| Clôture sa fiche | oui | non |
-| Décide pour chaque dépense (valider, refuser, reporter) | non | oui |
-| Valide, met en paiement, rembourse | non | oui |
-| Clôture d'un coup les fiches en retard | non | oui |
-| Recherche par nom de visiteur | non | oui |
-| Exporte la liste en CSV | oui | oui |
-| Page Statistiques | oui (ses chiffres) | oui (tous les chiffres) |
-
-### Les deux types de frais
-
-- **Frais forfaitisés** : des quantités multipliées par un tarif fixe (le barème).
-
-| Code | Frais | Tarif |
-|---|---|---|
-| KM | Frais kilométrique | 0,62 € par km |
-| REP | Repas | 25 € par repas |
-| NUI | Nuitée | 80 € par nuit |
-| EF | Forfait étape | 110 € par étape |
-
-- **Frais hors forfait** : des dépenses libres, avec une date, un libellé, un montant et éventuellement un reçu (péage, taxi, parking…). Le comptable décide pour chacune.
-
----
-
-## 2. Vue d'ensemble de l'architecture
+## 1. Vue d'ensemble de l'architecture
 
 L'application est découpée en trois blocs qui se parlent par Internet : un **front** (ce que l'utilisateur voit), une **API** (le cerveau, qui applique les règles) et des **services de stockage** (la base de données et les reçus).
 
-```mermaid
-flowchart TB
-    U(["Utilisateur : visiteur ou comptable"])
+![Architecture : front, API, base de données et stockage des reçus](schemas/architecture.png)
 
-    subgraph FRONT["FRONT : React + Vite (Netlify, port 5173 en local)"]
-        direction LR
-        PAGES["Pages : connexion, liste,<br/>détail d'une fiche, statistiques"]
-        APIJS["services/api.js<br/>colle le jeton à chaque appel"]
-        PAGES --> APIJS
-    end
-
-    subgraph API["API : Node.js + Express 5 (Render, port 3000 en local)"]
-        direction LR
-        SEC["Sécurité<br/>helmet, CORS,<br/>limite de connexions"]
-        AUTH["requireAuth :<br/>jeton valide ?<br/>requireRole :<br/>bon rôle ?"]
-        VALID["Zod :<br/>données<br/>valides ?"]
-        CTRL["Contrôleurs :<br/>règles métier<br/>(fiches, auth,<br/>stats, OCR)"]
-        SEC --> AUTH --> VALID --> CTRL
-    end
-
-    DB[("MongoDB Atlas<br/>visiteurs, fiches, typesFrais")]
-    S3[("Backblaze B2 (S3)<br/>reçus, bucket privé")]
-
-    U -->|"navigateur"| FRONT
-    FRONT -->|"HTTPS + JSON<br/>Authorization : Bearer jeton"| API
-    CTRL -->|"Mongoose"| DB
-    CTRL -->|"dépôt du reçu<br/>lien signé de 5 min"| S3
-```
+*Schéma modifiable : [schemas/architecture.mmd](schemas/architecture.mmd)*
 
 **À retenir** : le front n'a aucun pouvoir. Il affiche et il demande. **Toutes les décisions (qui a le droit, quelle action est permise) sont prises par l'API**, car le front peut toujours être contourné.
 
 ---
 
-## 3. Les technologies et leur rôle
+## 2. Les technologies et leur rôle
 
 | Brique | Technologie | Pourquoi / à quoi ça sert |
 |---|---|---|
@@ -117,26 +55,13 @@ flowchart TB
 
 ---
 
-## 4. Le cycle de vie d'une fiche
+## 3. Le cycle de vie d'une fiche
 
 Une fiche passe par **5 états**, toujours dans le même ordre. L'API refuse de sauter une étape (erreur 409).
 
-```mermaid
-stateDiagram-v2
-    direction TB
-    [*] --> CR : le visiteur crée la fiche
-    CR : Créée (CR)
-    CL : Clôturée (CL)
-    VA : Validée (VA)
-    MP : Mise en paiement (MP)
-    RB : Remboursée (RB)
+![Cycle de vie d'une fiche : 5 états](schemas/cycle-de-vie.png)
 
-    CR --> CL : le visiteur clôture,<br/>ou campagne du comptable (mois passés)
-    CL --> VA : le comptable valide
-    VA --> MP : le comptable met en paiement
-    MP --> RB : le comptable marque remboursée
-    RB --> [*]
-```
+*Schéma modifiable : [schemas/cycle-de-vie.mmd](schemas/cycle-de-vie.mmd)*
 
 | État | Qui fait avancer | Route de l'API | Condition pour que ça marche |
 |---|---|---|---|
@@ -157,60 +82,13 @@ Chaque changement d'état est **historisé** : qui l'a fait, à quelle date. Cet
 
 ---
 
-## 5. La base de données
+## 4. La base de données
 
 MongoDB stocke des **documents** (proches du JSON) dans trois collections. Une fiche contient directement ses lignes (elles sont **embarquées**) : on lit toute une fiche en une seule requête, sans jointure.
 
-```mermaid
-erDiagram
-    VISITEUR ||--o{ FICHE : "possède"
-    FICHE ||--o{ LIGNE_FORFAIT : "contient"
-    FICHE ||--o{ LIGNE_HORS_FORFAIT : "contient"
-    FICHE ||--|{ EVENEMENT_ETAT : "historise"
-    TYPE_FRAIS ||--o{ LIGNE_FORFAIT : "donne le tarif"
+![Schéma de la base de données](schemas/base-de-donnees.png)
 
-    VISITEUR {
-        ObjectId _id PK
-        string nom
-        string prenom
-        string email "unique, en minuscules"
-        string motDePasseHash "bcrypt, jamais le mot de passe"
-        string role "visiteur ou comptable"
-        string ville
-    }
-    FICHE {
-        ObjectId _id PK
-        ObjectId visiteur FK
-        string mois "format aaaa-mm"
-        string etat "CR, CL, VA, MP ou RB"
-        number total "calculé, jamais stocké"
-    }
-    LIGNE_FORFAIT {
-        string codeType "KM, EF, NUI ou REP"
-        number quantite
-    }
-    LIGNE_HORS_FORFAIT {
-        ObjectId _id PK
-        date date
-        string libelle
-        number montant
-        string justificatif "clé du reçu dans S3"
-        string statut "EN_ATTENTE, VALIDEE ou REFUSEE"
-        string motifRefus "obligatoire si refusée"
-    }
-    EVENEMENT_ETAT {
-        string etat
-        ObjectId par FK
-        date date
-    }
-    TYPE_FRAIS {
-        string code PK
-        string libelle
-        number montant
-        string unite
-        boolean actif
-    }
-```
+*Schéma modifiable : [schemas/base-de-donnees.mmd](schemas/base-de-donnees.mmd)*
 
 **Trois points importants à savoir expliquer :**
 
@@ -238,7 +116,7 @@ Si le comptable **refuse** le taxi, il n'est plus compté : le total passe à 28
 
 ---
 
-## 6. L'API : les routes et la façon dont elle se défend
+## 5. L'API : les routes et la façon dont elle se défend
 
 Toutes les routes sont sous `/api/v1` (sauf `/api/health`, qui répond simplement « ok » pour savoir si l'API est réveillée).
 
@@ -267,25 +145,9 @@ Toutes les routes sont sous `/api/v1` (sauf `/api/health`, qui répond simplemen
 
 Chaque demande traverse le même parcours de contrôle. Dès qu'un contrôle échoue, l'API s'arrête et renvoie un code d'erreur clair.
 
-```mermaid
-flowchart TB
-    A(["Demande reçue"]) --> B("1. Jeton valide ?")
-    B --> C("2. Bon rôle pour cette route ?")
-    C --> D("3. Données valides ? (Zod)")
-    D --> E("4. Identifiant bien formé ?")
-    E --> F("5. La fiche existe ?")
-    F --> G("6. C'est bien sa fiche ?")
-    G --> H("7. État et dates permis ?")
-    H --> OK(["Action enregistrée"])
+![Les 7 contrôles que traverse chaque demande](schemas/defenses-api.png)
 
-    B -.->|non| X1["401 non connecté"]
-    C -.->|non| X2["403 droits insuffisants"]
-    D -.->|non| X3["400 données invalides"]
-    E -.->|non| X4["400 identifiant invalide"]
-    F -.->|non| X5["404 introuvable"]
-    G -.->|non| X6["403 accès refusé"]
-    H -.->|non| X7["409 ou 400 action impossible"]
-```
+*Schéma modifiable : [schemas/defenses-api.mmd](schemas/defenses-api.mmd)*
 
 ### Les codes de réponse
 
@@ -304,112 +166,43 @@ Un **gestionnaire d'erreurs central** (`middlewares/errorHandler.js`) traduit to
 
 ---
 
-## 7. Les parcours en détail
+## 6. Les parcours en détail
 
-### 7.1 La connexion
+### 6.1 La connexion
 
-```mermaid
-sequenceDiagram
-    participant U as Utilisateur
-    participant F as Front React
-    participant A as API Express
-    participant DB as MongoDB
+![Séquence de connexion](schemas/connexion.png)
 
-    U->>F: saisit email et mot de passe
-    F->>A: POST /auth/login
-    A->>A: Zod vérifie que ce sont bien des chaînes de texte
-    A->>DB: cherche le visiteur par son email
-    DB-->>A: le visiteur et l'empreinte de son mot de passe
-    A->>A: bcrypt compare le mot de passe à l'empreinte
-    alt identifiants corrects
-        A-->>F: jeton signé (8 h) + nom et rôle
-        F->>F: range le jeton dans le navigateur (localStorage)
-        F-->>U: affiche la liste des fiches
-    else identifiants faux
-        A-->>F: 401 Identifiants invalides (même message dans tous les cas)
-        F-->>U: affiche l'erreur
-    end
-```
+*Schéma modifiable : [schemas/connexion.mmd](schemas/connexion.mmd)*
 
 Ensuite, **chaque appel** du front ajoute l'en-tête `Authorization: Bearer <jeton>`. Si l'API répond 401 alors qu'un jeton était envoyé, la session a expiré : le front déconnecte et renvoie à la page de connexion.
 
-### 7.2 Saisir une dépense avec un reçu (le principe « l'humain décide »)
+### 6.2 Saisir une dépense avec un reçu (le principe « l'humain décide »)
 
 Le scan de reçu **propose** des valeurs, il n'enregistre rien. C'est toujours le visiteur qui vérifie, corrige et confirme.
 
-```mermaid
-sequenceDiagram
-    participant V as Visiteur
-    participant F as Front React
-    participant A as API Express
-    participant S3 as Backblaze B2 (S3)
-    participant DB as MongoDB
+![Séquence du scan d'un reçu](schemas/scan-recu.png)
 
-    V->>F: choisit la photo d'un reçu
-    F->>A: POST /fiches/:id/analyse (image)
-    A->>A: vérifie que c'est bien une image (5 Mo maximum)
-    A->>S3: dépose la photo sous un nom aléatoire
-    A->>A: OCR : lit le montant et la date sur la photo
-    A-->>F: proposition : montant, date, clé du reçu, indice de confiance
-    F-->>V: formulaire pré-rempli, à vérifier
-    V->>F: corrige si besoin, ajoute le libellé, confirme
-    F->>A: POST /fiches/:id/lignes
-    A->>A: contrôles : sa fiche, état Créée, date dans le mois, pas dans le futur
-    A->>DB: enregistre la dépense
-    A-->>F: la fiche à jour avec son nouveau total
-    F-->>V: affiche la ligne et le total recalculé
-```
+*Schéma modifiable : [schemas/scan-recu.mmd](schemas/scan-recu.mmd)*
 
-### 7.3 La décision du comptable sur une dépense
+### 6.3 La décision du comptable sur une dépense
 
 Possible uniquement sur une fiche **clôturée**. Trois choix pour chaque dépense hors forfait :
 
-```mermaid
-flowchart TD
-    L["Dépense hors forfait<br/>d'une fiche clôturée"] --> D{"Décision du comptable"}
-    D -- Valider --> V["Statut VALIDEE<br/>comptée dans le total"]
-    D -- Refuser --> M{"Motif saisi ?"}
-    M -- non --> E["400<br/>un motif est obligatoire"]
-    M -- oui --> R["Statut REFUSEE + motif<br/>retirée du total<br/>visible par le visiteur"]
-    D -- Reporter --> S{"Fiche du mois suivant<br/>du même visiteur ?"}
-    S -- "n'existe pas" --> C["Création de la fiche<br/>du mois suivant (Créée)"]
-    S -- "existe, état Créée" --> T["La dépense est ajoutée<br/>à cette fiche"]
-    S -- "existe, déjà clôturée" --> X["409<br/>report impossible,<br/>la dépense reste en place"]
-    C --> T
-    T --> U["La dépense est retirée<br/>de la fiche d'origine"]
-```
+![Décision du comptable sur une dépense](schemas/decision-comptable.png)
+
+*Schéma modifiable : [schemas/decision-comptable.mmd](schemas/decision-comptable.mmd)*
 
 Une dépense **refusée** ne peut plus être reportée. Lors d'un report, l'API enregistre d'abord la fiche d'arrivée puis retire la dépense du départ : au pire elle apparaît en double, **jamais elle ne disparaît**.
 
 ---
 
-## 8. Le front : pages et composants
+## 7. Le front : pages et composants
 
 Le front est une application React d'une seule page. Le menu à gauche reste fixe, seul le centre change.
 
-```mermaid
-flowchart TD
-    MAIN["main.jsx<br/>routeur + garde « Privee »"]
-    MAIN --> LOGIN["/login<br/>Login.jsx"]
-    MAIN --> GARDE{"Garde Privee<br/>jeton présent ?"}
-    GARDE -- non --> LOGIN
-    GARDE -- oui --> LAYOUT["Layout.jsx<br/>menu à gauche + profil + déconnexion"]
-    LAYOUT --> LISTE["/<br/>Liste.jsx<br/>Mes fiches ou Toutes les fiches"]
-    LAYOUT --> NOUV["/nouvelle<br/>NouvelleFiche.jsx<br/>(visiteur)"]
-    LAYOUT --> STATS["/statistiques<br/>Statistiques.jsx"]
-    LAYOUT --> DETAIL["/fiches/:id<br/>Detail.jsx"]
-    DETAIL --> SCAN["ScanRecu.jsx<br/>scan d'un reçu"]
-    MAIN --> NF["autre adresse<br/>page 404"]
+![Arbre des composants du front](schemas/composants-front.png)
 
-    API["services/api.js<br/>tous les appels à l'API<br/>+ jeton + gestion des erreurs"]
-    FMT["utils/format.js<br/>euros, dates, bornes de date"]
-    CSV["utils/csv.js<br/>export CSV"]
-    LISTE -.-> API
-    DETAIL -.-> API
-    STATS -.-> API
-    LISTE -.-> FMT
-    LISTE -.-> CSV
-```
+*Schéma modifiable : [schemas/composants-front.mmd](schemas/composants-front.mmd)*
 
 ### Ce que fait chaque page
 
@@ -426,7 +219,7 @@ Le choix de ce qu'on affiche (boutons, formulaires) dépend du rôle **et** de l
 
 ---
 
-## 9. Les règles métier
+## 8. Les règles métier
 
 | # | Règle | Où elle est appliquée |
 |---|---|---|
@@ -445,7 +238,7 @@ Le choix de ce qu'on affiche (boutons, formulaires) dépend du rôle **et** de l
 
 ---
 
-## 10. La sécurité
+## 9. La sécurité
 
 | Risque | Protection mise en place |
 |---|---|
@@ -464,7 +257,7 @@ Le choix de ce qu'on affiche (boutons, formulaires) dépend du rôle **et** de l
 
 ---
 
-## 11. Guide pas à pas : installer et lancer
+## 10. Guide pas à pas : installer et lancer
 
 ### Ce qu'il faut avoir avant de commencer
 
@@ -560,63 +353,7 @@ Le mot de passe est **`Test1234`** pour tous.
 
 ---
 
-## 12. Guide pas à pas : démonstration complète
-
-Ce scénario raconte le parcours d'une fiche du début à la fin. **L'ordre compte** : il est choisi pour que tout fonctionne sans surprise.
-
-### Partie A : le visiteur remplit sa fiche (Denis Bunisset)
-
-1. Ouvrir l'application et se connecter avec `denis.bunisset@gsb.fr` / `Test1234`.
-2. Observer la liste **Mes fiches** : trois fiches (04, 05 et 06/2026), avec leur état en badge coloré.
-3. Cliquer sur la fiche **06-2026** (état « Créée »). On voit la frise des étapes, le total (74,30 €) et les trois cartes.
-4. Dans **Frais forfaitisés**, saisir par exemple `2` repas, puis **Enregistrer**. Le total passe à 124,30 € : il est recalculé par l'API.
-5. Dans **Frais hors forfait**, ajouter une dépense : libellé « Taxi », montant `20`, date au 15/06/2026. La ligne apparaît et le total monte à 144,30 €.
-6. **Tester une règle** : essayer d'ajouter une dépense datée en juillet. Le champ date ne l'autorise pas, et l'API la refuserait aussi (400).
-7. *(Optionnel, si le bucket S3 est configuré)* Cliquer sur **Scanner un reçu**, choisir une photo : l'application propose un montant et une date. Vérifier, compléter le libellé, confirmer.
-8. **Ne pas clôturer tout de suite** : on le fera à la partie C.
-
-### Partie B : le comptable contrôle (Sylvie Lacombe)
-
-1. Se déconnecter, puis se connecter avec `sylvie.lacombe@gsb.fr` / `Test1234`.
-2. La page **Toutes les fiches** montre les trois compteurs en haut (à valider, en paiement, remboursées) et les fiches de tous les visiteurs. Essayer la recherche par nom (« bunisset ») et le tri.
-3. Ouvrir la fiche **05-2026 de Bunisset** (état « Clôturée »). Pour chaque dépense hors forfait, trois boutons apparaissent :
-    - **Refuser** le taxi : saisir un motif (obligatoire), confirmer. Le montant est barré, le total baisse.
-    - **Reporter** le parking : il disparaît de la fiche de mai et passe sur la fiche de juin de Denis.
-4. Toujours sur la fiche, cliquer sur **Valider** (la fiche passe en « Validée »).
-5. Utiliser ensuite **Mettre en paiement**, puis **Marquer remboursée** (ces boutons existent dans la fiche et dans la liste). La frise avance et l'**historique** de la fiche indique qui a fait chaque étape et quand.
-
-### Partie C : retour au visiteur
-
-1. Se reconnecter en tant que Denis. Sa fiche de juin contient maintenant le **parking reporté**.
-2. Ouvrir la fiche 06-2026 et cliquer sur **Clôturer la fiche**. Elle devient « Clôturée » et n'est plus modifiable.
-3. Sur la fiche de mai, le taxi apparaît **refusé avec son motif**.
-
-> Si on clôturait la fiche de juin **avant** le report, le report serait refusé (409) : on ne peut pas ajouter une dépense sur une fiche déjà clôturée. C'est volontaire.
-
-### Partie D : la campagne de fin de mois (comptable)
-
-1. Connecté en comptable, repérer le bloc **Campagne de validation** et cliquer sur **Lancer la campagne**.
-2. Confirmer avec **Clôturer les fiches en retard**. Toutes les fiches encore « Créées » d'un **mois passé** sont clôturées d'un coup. Un message indique combien. La fiche du mois en cours n'est jamais touchée.
-3. Relancer la campagne : « Aucune fiche en retard », rien ne change.
-
-### Partie E : statistiques et export
-
-1. Cliquer sur **Statistiques** dans le menu : compteurs, graphique des 12 derniers mois, total remboursé par type de frais, classement des visiteurs et fiches par état.
-2. Retourner sur la liste et cliquer sur **Exporter en CSV** : le fichier contient les fiches affichées (filtre et tri compris) et s'ouvre dans Excel.
-
-### Remettre la démonstration à zéro
-
-Les actions ci-dessus modifient la base. Pour repartir d'un état propre :
-
-```powershell
-npm --prefix backend run seed
-```
-
-Puis se déconnecter et se reconnecter.
-
----
-
-## 13. Les tests automatiques
+## 11. Les tests automatiques
 
 ```powershell
 cd backend
@@ -634,22 +371,11 @@ Les tests utilisent une **base MongoDB temporaire en mémoire** : la vraie base 
 
 ---
 
-## 14. Le déploiement
+## 12. Le déploiement
 
-```mermaid
-flowchart LR
-    GH[("GitHub<br/>sirin3gr/gsb-applifrais")]
-    NET["Netlify<br/>le front (site statique)"]
-    REN["Render<br/>l'API Node.js"]
-    ATL[("MongoDB Atlas")]
-    B2[("Backblaze B2")]
+![Déploiement : GitHub, Netlify, Render, Atlas, Backblaze](schemas/deploiement.png)
 
-    GH -- "push sur main :<br/>déploiement automatique" --> NET
-    GH -- "push sur main :<br/>déploiement automatique" --> REN
-    NET -- "appels HTTPS" --> REN
-    REN --> ATL
-    REN --> B2
-```
+*Schéma modifiable : [schemas/deploiement.mmd](schemas/deploiement.mmd)*
 
 - Le **front** est construit par Netlify à chaque envoi sur `main`. Le fichier `frontend/public/_redirects` fait que toutes les adresses de l'application renvoient vers la page unique (sinon recharger `/fiches/…` donnerait une erreur 404).
 - L'**API** tourne sur Render. Les secrets (URI Atlas, secret JWT, clés S3, `CLIENT_URL`) sont saisis dans les **variables d'environnement** de l'hébergeur, jamais dans le code.
@@ -658,15 +384,20 @@ flowchart LR
 
 ---
 
-## 15. Où trouver quoi dans le code
+## 13. Où trouver quoi dans le code
 
 ```
 gsb-applifrais/
 ├── package.json              lance l'API et le front en même temps (npm run dev)
-├── README.md                 présentation courte et lancement
+├── README.md                 présentation courte (page d'accueil)
 ├── docs/
-│   ├── DOCUMENTATION.md      ce document
-│   └── DOCUMENTATION.pdf     la même documentation, prête à imprimer
+│   ├── guide-visiteur.md     guide pas à pas du visiteur
+│   ├── guide-comptable.md    guide pas à pas du comptable
+│   ├── documentation-technique.md   ce document
+│   ├── demonstration.md      scénario de démonstration (5 minutes)
+│   ├── images/               captures d'écran de l'application
+│   ├── schemas/              schémas (images et sources .mmd)
+│   └── video/                vidéo de présentation
 ├── backend/
 │   ├── .env.example          modèle de configuration (à copier en .env)
 │   ├── src/
@@ -705,7 +436,7 @@ gsb-applifrais/
 
 ---
 
-## 16. Limites connues et pistes d'amélioration
+## 14. Limites connues et pistes d'amélioration
 
 Une application n'est jamais « finie » : voici les limites connues, avec leur justification.
 
@@ -721,7 +452,7 @@ Une application n'est jamais « finie » : voici les limites connues, avec leur 
 
 ---
 
-## 17. Dépannage
+## 15. Dépannage
 
 | Problème | Cause probable | Solution |
 |---|---|---|
@@ -738,7 +469,7 @@ Une application n'est jamais « finie » : voici les limites connues, avec leur 
 
 ---
 
-## 18. Glossaire
+## 16. Glossaire
 
 | Terme | Explication simple |
 |---|---|
@@ -760,3 +491,7 @@ Une application n'est jamais « finie » : voici les limites connues, avec leur 
 | **Seed** | Script qui remplit la base avec des données de démonstration |
 | **Barème** | La grille des tarifs des frais forfaitisés |
 | **Campagne** | Action du comptable qui clôture d'un coup les fiches restées en saisie sur un mois passé |
+
+---
+
+[← Accueil](../README.md) · [Guide du visiteur](guide-visiteur.md) · [Guide du comptable](guide-comptable.md) · [Démonstration](demonstration.md)

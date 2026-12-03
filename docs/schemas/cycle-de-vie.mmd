@@ -1,0 +1,14 @@
+stateDiagram-v2
+    direction TB
+    [*] --> CR : le visiteur crée la fiche
+    CR : Créée (CR)
+    CL : Clôturée (CL)
+    VA : Validée (VA)
+    MP : Mise en paiement (MP)
+    RB : Remboursée (RB)
+
+    CR --> CL : le visiteur clôture,<br/>ou campagne du comptable (mois passés)
+    CL --> VA : le comptable valide
+    VA --> MP : le comptable met en paiement
+    MP --> RB : le comptable marque remboursée
+    RB --> [*]

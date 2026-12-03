@@ -1,0 +1,12 @@
+flowchart LR
+    GH[("GitHub<br/>sirin3gr/gsb-applifrais")]
+    NET["Netlify<br/>le front (site statique)"]
+    REN["Render<br/>l'API Node.js"]
+    ATL[("MongoDB Atlas")]
+    B2[("Backblaze B2")]
+
+    GH -- "push sur main :<br/>déploiement automatique" --> NET
+    GH -- "push sur main :<br/>déploiement automatique" --> REN
+    NET -- "appels HTTPS" --> REN
+    REN --> ATL
+    REN --> B2
