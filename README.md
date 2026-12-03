@@ -4,6 +4,8 @@ Application de gestion des frais des visiteurs médicaux de GSB : le visiteur sa
 
 Projet réalisé pour le BTS SIO option SLAM. Front en React, API en Express, base MongoDB Atlas, reçus stockés sur S3 (Backblaze B2).
 
+**Documentation complète** (schémas, fonctionnement, guide pas à pas, démonstration) : [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md), aussi disponible en [PDF](docs/DOCUMENTATION.pdf).
+
 ## Fonctionnalités
 
 Pour le visiteur :
@@ -61,6 +63,7 @@ React (5173) → API Express `/api/v1` (3000) → MongoDB Atlas (données) + buc
 ```
 backend/src : config, models, controllers, routes, middlewares, services, utils
 backend/tests : tests automatiques de l'API
+docs : documentation complète (DOCUMENTATION.md et PDF)
 frontend/src : main.jsx, services/api.js, components (Login, Layout, Liste, Detail, ScanRecu, Statistiques), utils
 ```
 
